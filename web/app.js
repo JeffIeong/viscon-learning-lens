@@ -145,6 +145,9 @@ function render() {
   drawRank();
   drawClasses(p);
   drawFollow();
+  $("paperFigures").href = "figures.html?" + new URLSearchParams({
+    scope, classes:state.classes.join(","), problem:state.problem, skill:state.traceSkill, student:state.student
+  });
   drawFlow($("flow"), evidence, state);
   drawStory();
 }

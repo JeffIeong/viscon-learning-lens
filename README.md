@@ -32,6 +32,13 @@ python -m http.server 8741 --bind 127.0.0.1 --directory web
 
 ## 两篇论文怎样落实在图形与交互中
 
+在系统顶部点击 **论文图形**，可将当前题目、知识点、班级和学生带入两幅独立图。也可以直接打开[图形页](http://127.0.0.1:8741/figures.html)查看题 61117 与学生 81896 的案例。每幅图都可单独下载 SVG 或双倍分辨率 PNG。D3 绘图函数和练习配对见 [paper-drawings.js](web/paper-drawings.js)。
+
+| 图 | 本项目的实现与数据 | 案例下载 | 原论文 |
+| --- | --- | --- | --- |
+| PeerLens 式同伴学习路径 | 点击历史题齿切换同题同伴雷达图与题目档案。上齿为同伴分布，下齿为个人表现；右侧分支取其他学生从共同起点出发实际遇到的前三道后续题，按人数排序，同人数按题号排序。 | [PNG](docs/figures/peerlens-assistments.png) · [SVG](docs/figures/peerlens-assistments.svg) | [作者稿图 4](https://www.xiameng.org/2019_CHI_PeerLens.pdf#page=6) |
+| QLens 式多步学习行为转移 | 每名学生从起点向后追踪三道题，每次选同班、同技能、不同于前一题的下一条记录。灰带宽度表示人数，红线为所选学生的实际路径。点击节点可查看该步各项行为的比例。下方均值仅计该步有记录的学生。 | [PNG](docs/figures/qlens-assistments.png) · [SVG](docs/figures/qlens-assistments.svg) | [作者稿图 5–6](https://arxiv.org/pdf/2009.12833#page=5) |
+
 [查看实际界面中的转移流图和同伴齿形路径](docs/paths.png)
 
 | 参考设计 | 本系统的 D3 实现 | 可检验的操作 |

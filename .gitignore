@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 /web/data/full.json
 /web/data/*.tmp
+/paper-originals/

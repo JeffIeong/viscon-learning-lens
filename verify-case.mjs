@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { indexData, overview, rankProblems, trace } from "./web/model.js";
+import { pathsFromAnchor } from "./web/paper-drawings.js";
 
 async function json(path) {
   return JSON.parse(await readFile(new URL(path, import.meta.url), "utf8"));
@@ -27,6 +28,9 @@ const actual = evidence.map(({ a, next, group }) => ({
   nextCorrect: next?.correct ?? null,
 }));
 assert.deepEqual(actual, reference.evidence);
+const paths = pathsFromAnchor(index, evidence, Number(reference.skillId));
+assert.deepEqual([0,1,2,3].map(i => paths.filter(p => p.events[i]).length), [90,85,81,75]);
+assert.deepEqual(paths.find(p=>p.student===81896).events.map(e=>e.problem), [61117,61103,61097,61115]);
 for (const g of reference.groups) {
   const rows = evidence.filter((e) => e.group === g.group);
   const observed = rows.filter((e) => e.next);
