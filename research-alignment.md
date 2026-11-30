@@ -4,6 +4,8 @@
 
 本轮新增的[五张故事卡与视图草案](#故事驱动的设计草案--2026-11-30)位于文末，附有真实结局、反例、联动设计和复算入口。新设计与已实现功能分别标明。
 
+随后用户要求检索 IEEE VIS / IEEE TVCG 方法，并在实施前讨论数据、图表和接口。最新候选与接口约定见[文献与实施前对接](#文献与实施前对接--2026-11-30)，其推荐方案仍为讨论稿。
+
 ## 两个分面，共用同一批学生
 
 **分面一 · 哪道题值得优先帮助？** 首页按同一道主问题比较各班。在辅导模式下，每位学生在每个班对每道题只取最早一条练习。将首答错误、先求提示和先求分步都纳入“未独立首答正确”，再分开查看三种行为。先请求提示只说明学生当时选择了求助。筛查示例采用班内至少 10 人做过、至少 40% 未独立首答正确，至少两个班达到条件。默认按达到条件的班数排序，同班数再比较这些班内去重的受影响学生数，同时显示有多少班达到最低人数。两个门槛均可调整。
@@ -217,3 +219,121 @@ python inspect_data.py event 22893793
 | 故事回放可复现结论，结论与教师解释分开 | 保存 sourceGroup、targetProblem、followupSteps、outcomePattern、学生与记录 ID、数据版本，重放后人数一致 |
 
 现有 model 接口可继续提供起点与下一题证据，`pathsFromAnchor` 已提供三步实际路径。若实施该草案，数据侧需要增加按「相对步 × 题号」聚合的节点、边与成员 ID，前端侧负责具体题布局、联动与故事状态恢复。研究问题、指标阈值与推断边界仍在本文件统一维护。
+
+## 文献与实施前对接 · 2026-11-30
+
+**状态与范围。** 用户有实施意向，但明确要求先讨论可视化方法、所用数据、图表与接口。本节完成针对性文献筛选和现有代码审查，提出可实施方案。当前未据此修改图形或聚合代码。表中“建议采用”表示 agent 建议，等待本轮设计讨论，不代表用户已选择该方法。
+
+### 核验过的论文与取舍
+
+检索以作者论文、机构存档与会议页面为依据。这里按任务匹配选择方法，不声称穷尽所有 VIS/TVCG 文献。论文中的视觉设计、数据模型、交互与软件依赖分别判断是否迁移。
+
+| 论文与发表信息 | 原方法的关键部分 | 对本项目的建议与边界 |
+| --- | --- | --- |
+| Xia et al. **QLens: Visual Analytics of Multi-step Problem-solving Behaviors for Improving Question Design**. IEEE VIS 2020 / TVCG 27(2), 870–880, 2021. DOI [10.1109/TVCG.2020.3030337](https://doi.org/10.1109/TVCG.2020.3030337). [作者稿，图 5–6](https://www.xiameng.org/2020_VIS_QLens.pdf#page=5) | 混合状态转移模型、嵌入图符的 Sankey、群体比较与个人路径高亮，原节点来自题内解题状态。 | **主图建议采用其视觉结构。** 本项目重新定义节点为“相对位置 × 具体题号”，内部表达题级行为。没有题内条件完成日志，不能保留原状态纵轴或重建详细解题动作。 |
+| Gotz & Stavropoulos. **DecisionFlow: Visual Analytics for High-Dimensional Temporal Event Sequence Data**. IEEE VAST / TVCG 20(12), 1783–1792, 2014. DOI [10.1109/TVCG.2014.2346682](https://doi.org/10.1109/TVCG.2014.2346682). [原文，§4.3–4.4](https://vis.cs.ucdavis.edu/vis2014papers/TVCG/papers/1783_20tvcg12-gotz-2346682.pdf) | 以关键事件为节点，将区间中的事件提升为节点、再撤销或筛选；局部统计与群体路径联动。 | **借鉴逐步展开与局部统计。** 从下一题列表选具体 B，再展开对应路径，处理 34 个下一题分支。首版保留相邻记录，不实施完整 milestone 算法。原平均时长编码不可迁移，也不直接移植小样本显著性分析。 |
+| Krause, Perer & Stavropoulos. **Supporting Iterative Cohort Construction with Visual Temporal Queries (COQUITO)**. IEEE VAST 2015 / TVCG 22(1), 91–100, 2016. DOI [10.1109/TVCG.2015.2467622](https://doi.org/10.1109/TVCG.2015.2467622). [作者稿](https://perer.org/papers/adamPerer-COQUITO-VAST2015.pdf) | 逐步构建带时间约束的群体查询，并在每个中间节点展示结果人数。 | **借鉴条件与人数同步反馈。** 将“同题 90 人 → 指定起点行为 23 人 → 指定下一题 3 人”显示为可撤销的筛选链。首版仅需题序条件，不需要原时间查询服务器或完整拖拽编辑器。 |
+| Cutler, Gadhave & Lex. **Trrack: A Library for Provenance-Tracking in Web-Based Visualizations**. IEEE VIS 2020 Short Papers, 116–120. DOI [10.1109/VIS47514.2020.00030](https://doi.org/10.1109/VIS47514.2020.00030). [作者项目与论文](https://vdl.sci.utah.edu/publications/2020_visshort_trrack/) | 记录分析状态与操作历史，恢复、注释和分享状态，提供可选的历史可视化。 | **借鉴状态可复现机制。** 补充故事 JSON 的条件、口径版本、证据 ID 和导入导出。既有 localStorage 可继续使用，是否直接接入库另按依赖成本决定。该论文提供 provenance 支持，不等于现成的完整故事编辑系统。 |
+| Lex et al. **UpSet: Visualization of Intersecting Sets**. IEEE InfoVis / TVCG 20(12), 1983–1992, 2014. DOI [10.1109/TVCG.2014.2346248](https://doi.org/10.1109/TVCG.2014.2346248). [作者说明及原实现入口](https://upset.app/) | 集合交集矩阵配合数量条形图，联动集合成员及属性。 | **候选扩展。** 可将每班达到门槛的题目作为集合、题号作为元素，查哪些题跨班共现。比较学生在多题上的共同困难时，必须另计各题是否实际遇到，不能把未遇题当作成功。首版五班矩阵保留比例更直接。 |
+| Magallanes et al. **Sequen-C: A Multilevel Overview of Temporal Event Sequences**. IEEE VIS 2021 / TVCG 28(1), 901–911, 2022. DOI [10.1109/TVCG.2021.3114868](https://doi.org/10.1109/TVCG.2021.3114868). [作者接受稿](https://eprints.whiterose.ac.uk/id/eprint/176406/1/IEEE_TCGV_main_accepted.pdf) | 层次聚类、Align–Score–Simplify 和多层详细度，从聚合序列下钻到个体。 | **长序列阶段再评估。** 首版仅按可解释的三步结果模式分组。论文默认 q=1 距离不区分排列，不能原样用于区分“先成功后困难”与相反顺序。完整个体时间图也需要当前缺少的真实时间。 |
+| Di Bartolomeo et al. **Sequence Braiding: Visual Overviews of Temporal Event Sequences and Attributes**. IEEE VIS 2020 / TVCG 27(2), 1353–1363, 2021. DOI [10.1109/TVCG.2020.3030442](https://doi.org/10.1109/TVCG.2020.3030442). [作者稿](https://zjanice.github.io/assets/papers/VIS20_SB.pdf) | 多序列对齐，将同类事件与属性组织成保留个人线的编织布局。 | **少量学生对照的备选。** 保留题号和个体线有价值，但对齐列不等于第 k 道题。当前下一题种类多，首版建议用按起点对齐的行式序列，减少额外解释。 |
+| Wongsuphasawat & Gotz. **Exploring Flow, Factors, and Outcomes of Temporal Event Sequences with the Outflow Visualization**. IEEE InfoVis / TVCG 18(12), 2659–2668, 2012. DOI [10.1109/TVCG.2012.225](https://doi.org/10.1109/TVCG.2012.225). [作者稿](https://kristw.yellowpigz.com/file/paper/outflow_infovis2012.pdf) | 聚合状态、人数流带、时间间隔、结局颜色与路径选择。 | 仅参考人数和路径选择表达。其累积事件集合允许不同顺序汇合，不宜直接替换本项目保留具体先后次序的节点模型。 |
+
+CLUE 的 *From Visual Exploration to Storytelling and Back Again* 也与需求相关，但发表于 CGF / EuroVis 2016，不计为本次要求的 IEEE VIS/TVCG 候选。[原文发表信息](https://doi.org/10.1111/cgf.12925)
+
+### 建议先实现的图表组合
+
+**主流程为“矩阵选共同题 → 筛选链固定同一批学生 → 具体题流图查看分流 → 学生序列核查持续性 → 保存证据卡”。** 群体入口沿用已有班级范围；选择学生群体后，下钻区域共享条件，概览保留全体参照并标注当前选择。
+
+| 图表或控件 | 数据与编码 | 操作及它回答的问题 |
+| --- | --- | --- |
+| 班级 × 题目矩阵 | 每班每学生每题最早记录；色深为当前指标分子/实际参与分母。无参与者、人数不足、达到门槛分别标明。 | 点题锁定共同起点。保留现有 10 人、40% 的可调默认值，区分首答错误与先求助。回答 S1。 |
+| 群体筛选链 | 每次增加起点行为、具体下一题或结果条件，都保留条件和剩余人数。 | 展示 `90 → 23 → 3`，点前一条件返回。明确观众看到的是哪批人。借鉴 COQUITO 的中间结果反馈。 |
+| 改编 QLens 的具体题流图 | 横轴为相对题序 0–3；节点为 `step/problemId`，流带线性宽度为同一批学生数；节点题号与人数始终可见，三条独立小条显示首答成功、用过提示、多次提交。 | 默认一跳，下一题按人数列表展开，点题或边筛群体，再展开后两题。选择学生显示实际路径。纵向位置无能力含义；保持同条件下布局稳定。回答 S2 并进入 S3。 |
+| 学生行式序列与结局小条图 | 每行一位学生，列为同一起点与三道后续题，格内题号；结果色与提示/提交标记分别编码。`111/101/100/110` 等按有序模式分组，未知显示灰色。 | 并排选择成功与再次困难者，也可选“下一题成功的 13 人”查看 4 人持续、9 人反复。每题比较必须保留题号，不能把同列当作同题。回答 S3、S4。 |
+| 故事证据卡 | 当前状态、人数分母、学生与 order_id、数据版本、分析口径版本、教师注释。 | 保存、回放、导出/导入 JSON，另一位同学可恢复同样观察。支持 S5 和讲解。 |
+
+节点与边均保留成员，才能区分“有人 A→B、有人 B→C”与“同一个人 A→B→C”。缺少后续单独终止，不产生失败事件。折叠仅减少画面内容，不能将所有“其他题”连成虚构路线。展开动作不改变分析群体，筛选动作才改变群体，并更新人数提示。
+
+**第一版暂缓。** UpSet 组合探索、自动序列聚类、完整 DecisionFlow milestone 查询、时间长度编码、预测与因果收益估计。前三项是范围取舍，后三项还缺相应数据或研究设计。
+
+### 数据如何供应各图
+
+已有 `demo.json` 九列足够支持 S1–S3，继续使用离线 Python、静态 JSON、原生 JavaScript 模块和 D3。无需新增后端服务。
+
+| 层 | 已有数据 | 使用方式 |
+| --- | --- | --- |
+| 记录与身份 | `order_id → order`、`student_class_id → classId`、`user_id → student` | 事件去重与证据 ID、所属班级、同一学生配对；order 用于数值排序，不能计算日期间隔。 |
+| 题与技能 | `problem_id → problem`、`skill_id → skills[]` | 锁定具体题、限定同技能后续，完整保留多技能关联。 |
+| 首个动作与结果 | `correct`、`first_action → action` | 首答成功与先答错/先求提示/先求分步，不能从 correct=0 单独判定答错。 |
+| 题内汇总 | `hint_count → hints`、`attempt_count → attempts` | 是否请求提示、是否多次提交和实际次数，不展开成假想题内动作事件。 |
+| 导出前条件 | `original=1`、`tutor_mode=tutor` | 当前已在 build_data.py 固定。导出行不含这两列，前端只能显示该范围，不能提供实际无数据支持的切换。 |
+
+字段释义与修正版来源见 [ASSISTments 官方说明](https://sites.google.com/site/assistmentsdata/an-explanation-on-how-to-interpret-our-data-sets)及[数据页](https://sites.google.com/site/assistmentsdata/home/2009-2010-assistment-data/skill-builder-data-2009-2010)。原始题级表没有支持本轮题内状态复现的完整动作序列。题干、提示内容、真实日期、年级/能力等级也不在当前导出中。
+
+可选后续数据包括 `template_id`（同模板题）、`hint_total`（可用提示数）与 `bottom_hint`（是否末级提示），原 CSV 有这些字段，但引入前需分别核对覆盖与语义，再扩展导出版本。它们不阻塞首版具体题流图，也不自动带来知识依赖或因果解释。
+
+### 接口草案
+
+这里的接口是浏览器内的模块函数与 JSON 数据约定，首版不增加 HTTP API。输入和输出先统一，再让不同图消费同一个结果。
+
+| 接口 | 输入 | 输出 | 现状与调整 |
+| --- | --- | --- | --- |
+| `compareProblems(index, selection)` | 班级、概览技能、指标、参与门槛、困难比例 | 每题逐班分子分母、可比较/达标班、去重受影响学生 | 扩展现有 `overview/rankProblems`，补充行为分项。 |
+| `tracePaths(index, selection)` | 起点题、追踪技能、班级、起点行为、后续步数及具体步的题号/结局条件 | 每名学生唯一锚点、实际事件序列、逐步覆盖人数、选中成员 | 统一 `trace` 与 `pathsFromAnchor`，将路径构造移入 model；保留现有最早起点及相邻异题规则。 |
+| `aggregateTransitions(paths)` | 已按同一 selection 筛好的路径 | 具体题 nodes、相邻 links、成员及记录 ID、覆盖率 | 新增纯数据聚合函数；图形布局不参与配对。 |
+| `summarizeOutcomes(paths)` | 同一批人的相同观察窗口 | 每步可见/首答成功人数、有序结果模式及成员、完整与不完整记录数 | 复用故事审计口径，供条形图、序列排序和讲解文字共同使用。 |
+| `captureStory/restoreStory` | selection、viewState、证据、注释和版本 | 可导入导出的故事 JSON；恢复时验证版本、重算并核对人数 | 扩展现有 localStorage 快照，增加分析口径版本与跨浏览器交接。 |
+
+建议的转移数据最小结构如下，`members` 可在内存中保留，不要求复制进每张故事卡。
+
+```js
+node = {
+  id: "1/61103", step: 1, problemId: 61103, n: 3,
+  firstCorrectN: 2, hintN: 1, multiAttemptN: 1,
+  studentIds: [79481, 80228, 81896],
+  orderIds: [29078730, 30264636, 24858189]
+};
+link = {
+  source: "0/61117", target: "1/61103", n: 3,
+  relation: "next-distinct-problem",
+  members: [
+    {studentId: 79481, sourceOrderId: 29077583, targetOrderId: 29078730},
+    {studentId: 80228, sourceOrderId: 30264458, targetOrderId: 30264636},
+    {studentId: 81896, sourceOrderId: 24858055, targetOrderId: 24858189}
+  ]
+};
+coverage = {
+  baseAnchorN: 90, selectedAnchorN: 3,
+  observedByStep: [3, 3, 3, 3],
+  unobservedByStep: [0, 0, 0, 0]
+};
+```
+
+这份示例属于“起点先答错且请求过提示，下一题为 61103”的 3 人群体。基础起点有 90 人，当前选择的 3 人均有完整三题后续。node、link、逐步覆盖的分母共同使用当前 selection；基础人数另列作筛选前参照。
+
+共享状态分为两部分。
+
+- **selection** 保存 `scope/dataVersion/analysisVersion`、`classes`、`overviewSkill`、`anchorProblem`、`traceSkill`、`sourceGroup`、`followupSteps`、按步指定的题目与结局条件、`metric/minN/minRate`。群体取最早起点的规则亦纳入 analysisVersion。
+- **viewState** 保存展开节点、选中的一或两名学生、节点排布与同伴范围。展开、排序和临时高亮不会悄悄增加或移除学生。
+
+从“三人共同下一题”的故事返回“所有下一题成功的十三人”时，先显式清除具体下一题条件，再增加成功条件。无技能导致无法追踪与有技能但未见后续分开返回。界面只写“未观测到合格后续”，不推断学生退出或放弃。
+
+### 已发现的联动问题与验收
+
+只读审查发现 `app.js` 打开 `figures.html` 时只传 scope/classes/problem/skill/student，没有传 group/target/outcome；`figures.js` 会重新 trace 全部起点人。因此首页的 23 人进入图形页会回到 90 人。实施时应优先统一 selection 的序列化和读取，并让图形页复用同一群体查询。本轮仅记录发现，未修改行为。
+
+| 验收对象 | 具体判据 |
+| --- | --- |
+| 数据/图一致 | 61117 五班矩阵为 7/11、22/39、12/17、7/10、8/13；全体下一步 85 人、34 个题号、5 人无记录。 |
+| 跨页面/视图群体一致 | 61103 全体为 3/6；筛“先答错且请求过提示”后为 2/3；切换图形页、保存并回放都保持同一成员。 |
+| 真实相邻关系 | 每条边可回查 sourceOrderId/targetOrderId；选连续多边时对成员求交，无法拼出不存在的个人路径。 |
+| 改善持续性 | 解除具体下一题条件后，下一题成功组为 13 人；模式 111=4、101=5、100=3、110=1；无缺失。 |
+| 缺失和条件可解释 | 全体可见人数 90、85、81、75；筛选链说明每次变化；折叠题目不改变分母。 |
+| 双人交接 | 导出故事 JSON 后，在另一浏览器导入，恢复筛选、具体题与学生、注释及相同人数；数据或口径版本不符时明确拒绝静默套用。 |
+
+### 本轮需要讨论的选择
+
+推荐首版以**具体题目流图为主，学生行式序列为辅助**，增加轻量群体筛选链与故事导出，优先服务 S1–S3。UpSet 和自动序列聚类作为后续候选。替代方案是将学生行式序列作为主图、流图用于选中群体的摘要，它更直接显示每个人的反复变化，但跨班共同路径的分流不如流图突出。
+
+待用户讨论后确定首版主辅图与范围；随后按同一方案实现数据聚合、共享选择、D3 图形与上述真实案例验收。普通布局细节和等价重构可在选定方法后自主推进。
