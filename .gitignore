@@ -1,0 +1,6 @@
+/skill_builder_data*.csv
+/*.docx
+__pycache__/
+*.pyc
+/web/data/full.json
+/web/data/*.tmp

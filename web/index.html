@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#173e38" />
+    <title>习迹 · 跨班学习分析</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d6855'/%3E%3Cpath d='m6 22 6-8 5 3 8-10' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="vendor/d3.v7.min.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <rect width="36" height="36" rx="9" fill="#17644e" />
+            <path
+              d="M7 24l7-10 6 5 9-11"
+              stroke="#edffda"
+              stroke-width="3"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+          ><strong>习迹</strong><span>Learning Lens</span>
+        </div>
+        <div class="header-actions">
+          <label
+            >数据范围
+            <select id="dataset">
+              <option value="demo">五班案例</option>
+              <option value="full">全量数据</option>
+            </select></label
+          ><button id="storyOpen">故事回放 <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <div class="source">ASSISTMENTS <span> / </span> 2009 — 2010</div>
+          <h1>跨班学习困难分析</h1>
+          <p>从共同卡住的题目，追到求助之后的下一次作答。</p>
+        </div>
+        <button id="saveOpen" class="primary">＋ 保存故事节点</button>
+      </section>
+      <div id="status" role="status" aria-live="polite">正在读取练习数据…</div>
+      <section id="story" class="story" hidden aria-label="故事回放"></section>
+      <section class="filters" aria-label="探索条件">
+        <div class="field">
+          <span>班级范围</span>
+          <details id="classPicker">
+            <summary id="classLabel">选择班级</summary>
+            <div id="classes"></div>
+          </details>
+        </div>
+        <label class="field">知识点<select id="skill"></select></label>
+        <label class="field short"
+          >班内最少人数<input id="minN" type="number" min="1" max="10000" step="1" value="10"
+        /></label>
+        <label class="field share"
+          >未独立首答正确 ≥
+          <span class="range"
+            ><input id="minRate" type="range" min="0" max="100" step="1" value="40" /><output id="rateValue"
+              >40%</output
+            ></span
+          ></label
+        >
+        <button id="reset" class="text-button">重置筛选</button>
+      </section>
+      <section id="metrics" class="metrics" aria-label="当前范围概况"></section>
+      <div class="top-grid">
+        <section class="card ranks">
+          <div class="card-head">
+            <div>
+              <div class="kicker">按达标班数与涉及人数排序</div>
+              <h2 id="rankTitle">共性困难题</h2>
+            </div>
+            <input id="search" type="search" placeholder="搜索题号" aria-label="搜索题号" />
+          </div>
+          <div class="table-head rank-grid">
+            <span>题号</span><span>达标班级 / 可比班级</span><span>涉及学生</span>
+          </div>
+          <div id="rankRows"></div>
+          <div id="pages" class="pages"></div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <div class="kicker">每班每人首次遇题</div>
+              <h2>各班遇到的困难</h2>
+            </div>
+            <b class="chip" id="activeProblem"></b>
+          </div>
+          <div id="classChart"></div>
+          <p class="footnote" id="classFoot"></p>
+        </section>
+      </div>
+      <section class="card follow">
+        <div class="card-head">
+          <div>
+            <div class="kicker">同一学生 · 同班 · 同知识点异题</div>
+            <h2>求助之后，下一题做得怎样？</h2>
+          </div>
+          <label class="inline-label"
+            >追踪知识点
+            <select id="traceSkill"></select
+          ></label>
+        </div>
+        <div class="flow-panel">
+          <h3>起点行为 → 后续结果</h3>
+          <p class="footnote">带宽表示学生人数。点击流带筛选下方学生，描边标出当前学生经过的路径。</p>
+          <div id="flow" class="path-scroll"></div>
+        </div>
+        <div class="follow-grid">
+          <div>
+            <h3>起点行为</h3>
+            <div id="groups"></div>
+          </div>
+          <div>
+            <div class="subhead">
+              <h3>后续题目</h3>
+              <select id="target" aria-label="选择后续题"></select>
+            </div>
+            <div id="targets"></div>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <div><h2>学生练习记录</h2></div>
+          <label class="inline-label"
+            >后续结果
+            <select id="outcome">
+              <option value="all">全部结果</option>
+              <option value="success">后续首答正确</option>
+              <option value="difficulty">后续仍未成功</option>
+              <option value="missing">无可配对记录</option>
+            </select>
+            <span id="evidenceCount" class="chip"></span
+          ></label>
+        </div>
+        <div class="evidence-grid">
+          <div>
+            <label class="inline-label"
+              >选择学生
+              <select id="student"></select
+            ></label>
+            <div id="studentInfo"></div>
+          </div>
+          <div id="records"></div>
+        </div>
+        <div class="peer-panel">
+          <div class="card-head">
+            <div>
+              <div class="kicker">起点题前后各最多三次同知识点练习</div>
+              <h2>同题同伴与个人路径</h2>
+            </div>
+            <div class="peer-tools">
+              <label class="inline-label"
+                >同伴范围
+                <select id="peerScope">
+                  <option value="class">该生所在班级</option>
+                  <option value="selected">所有已选班级</option>
+                </select></label
+              ><label class="inline-label"
+                >展开分布
+                <input
+                  id="openTeeth"
+                  type="range"
+                  min="0"
+                  max="7"
+                  value="7"
+                  aria-label="从左向右展开同伴分布"
+              /></label>
+            </div>
+          </div>
+          <p class="footnote">
+            上排是其他学生首次遇到同题时的行为，下排是当前学生。滑块左侧展示完整分布，收拢的题齿展示最常见行为。点选题齿查看人数与记录。
+          </p>
+          <div id="peerPath"></div>
+        </div>
+      </section>
+      <footer>习迹 Learning Lens <span>ASSISTments Skill-builder · 练习顺序按 order_id 排列</span></footer>
+    </main>
+    <dialog id="noteDialog">
+      <form method="dialog" id="noteForm">
+        <h2>保存故事节点</h2>
+        <label class="field"
+          >讲解文字<textarea
+            id="note"
+            maxlength="600"
+            required
+            rows="4"
+            placeholder="记录这个筛选条件下观察到的现象"
+          ></textarea>
+        </label>
+        <p class="footnote">节点保存在本机浏览器，可从「故事回放」打开。</p>
+        <div class="dialog-actions">
+          <button type="button" id="cancelNote">取消</button
+          ><button class="primary" type="submit">保存节点</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
