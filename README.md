@@ -76,6 +76,8 @@ python inspect_data.py event 29078730
 
 ## 两人如何交接
 
+**故事驱动的设计讨论。** 五张故事卡、真实结局与下一版视图建议统一放在[设计对接稿的故事草案](research-alignment.md#故事驱动的设计草案--2026-11-30)。已核验的例子包括「下一题成功的 13 人中，4 人在后续三题均首答正确、9 人再次未成功」。这些新交互目前属于设计草案。运行 `python audit_stories.py --output docs/story-evidence.json` 可以从仓库自带案例重算[故事证据](docs/story-evidence.json)，无须原始 CSV。
+
 | 工作范围 | 主要文件 | 交给另一位同学的内容 |
 | --- | --- | --- |
 | 数据与指标 | `inspect_data.py`、`help_paths.py`、`build_data.py`、`web/model.js` | 维护源字段、去重、筛查和后续配对。用相同筛选条件给出分子分母和可复算的学生记录 ID。 |
