@@ -1,14 +1,29 @@
-import { indexData, trace } from "./model.js";
-import { drawPeerFigure, drawTransitionFigure, pathsFromAnchor } from "./paper-drawings.js";
+import { indexData } from "./model.js";
+import { buildAnalysis } from "./analysis.js";
+import { decodeSelection, encodeSelection } from "./story-state.js";
+import { drawPeerFigure, drawTransitionFigure } from "./paper-drawings.js";
 
 const el = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
-let index, paths, classes, problem, skill, activeOrder, activeBranch, activeNode;
+let index,
+  peerIndex,
+  paths,
+  classes,
+  problem,
+  skill,
+  selection,
+  scope,
+  activeOrder,
+  activeBranch,
+  activeNode;
+function updateReturnLink() {
+  document.querySelector("header a").href = "./?" + encodeSelection(selection, scope, index.version);
+}
 function draw() {
   const current = paths.find((p) => p.student === Number(el("student").value));
   if (!current) return;
   drawPeerFigure(el("peer"), {
-    index,
+    index: peerIndex,
     paths,
     current,
     classes,
@@ -36,24 +51,34 @@ function draw() {
   });
 }
 async function start() {
-  const scope = query.get("scope") === "full" ? "full" : "demo";
+  scope = query.get("scope") ?? "demo";
+  if (!["demo", "full"].includes(scope)) throw Error("链接的数据范围不合法。");
   const response = await fetch("data/" + scope + ".json");
   if (!response.ok) throw Error("无法读取当前数据文件。请回到跨班探索选择案例，或先生成全量数据。");
-  index = indexData(await response.json());
-  classes = query.has("classes")
-    ? query
-        .get("classes")
-        .split(",")
-        .map(Number)
-        .filter((c) => index.classes.includes(c))
-    : index.classes;
-  problem = Number(query.get("problem") ?? 61117);
-  skill = Number(query.get("skill") ?? 47);
+  const data = await response.json();
+  if (data.scope !== scope) throw Error("数据文件与所选范围不一致。");
+  index = indexData(data);
+  const decoded = decodeSelection(query, index);
+  selection = decoded.state;
+  classes = selection.classes;
+  problem = selection.problem;
+  skill = selection.traceSkill;
   if (!skill) throw Error("当前题缺少追踪知识点。请回到跨班探索选择带有知识点的题目。");
-  const evidence = trace(index, problem, skill, classes);
-  paths = pathsFromAnchor(index, evidence, skill);
-  if (!paths.length) throw Error("当前条件没有可绘制的记录。请在跨班探索中调整范围。");
-  const id = Number(query.get("student") ?? 81896);
+  const analysis = buildAnalysis(index, selection);
+  paths = analysis.paths.map((path) => {
+    const anchor = path.events[0];
+    const history = index.histories
+      .get(anchor.classId + "/" + path.student)
+      .filter((e) => e.tags.includes(skill));
+    const pos = history.findIndex((e) => e.order === anchor.order);
+    return { ...path, past: history.slice(Math.max(0, pos - 5), pos + 1) };
+  });
+  updateReturnLink();
+  if (!paths.length) throw Error("当前全部筛选条件下为 0 人，未自动放宽条件。请返回跨班探索调整范围。");
+  // The historical peer glyphs and future branches use this same selected cohort.
+  const pairs = new Set(paths.map((p) => p.events[0].classId + "/" + p.student));
+  peerIndex = { ...index, events: index.events.filter((e) => pairs.has(e.classId + "/" + e.student)) };
+  const id = selection.student || (decoded.legacy ? 81896 : 0);
   d3.select("#student")
     .selectAll("option")
     .data(paths)
@@ -61,6 +86,8 @@ async function start() {
     .attr("value", (p) => p.student)
     .text((p) => p.student + " · 班 " + p.events[0].classId);
   el("student").value = paths.some((p) => p.student === id) ? id : paths[0].student;
+  selection.student = Number(el("student").value);
+  updateReturnLink();
   el("cohort").textContent =
     "题 " +
     problem +
@@ -70,13 +97,20 @@ async function start() {
     classes.length +
     " 个班 · " +
     paths.length +
-    " 人";
+    " 人 · " +
+    analysis.stages.map((s) => s.label + " " + s.n + " 人").join(" → ");
   el("student").onchange = () => {
+    selection.student = Number(el("student").value);
+    updateReturnLink();
     activeOrder = activeBranch = activeNode = null;
     draw();
   };
   el("unzip").oninput = draw;
-  el("status").textContent = "";
+  const context =
+    selection.horizon === 1
+      ? "沿用首页的下一题筛选群体，这两幅论文参考图展示该群体的完整三题背景。"
+      : "两幅图均沿用全部筛选后的同一群体，历史同伴参照也限于这些学生。";
+  el("status").textContent = [...decoded.warnings, context].join(" ");
   draw();
 }
 async function exportFigure(button) {

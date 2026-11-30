@@ -56,11 +56,21 @@ export function overview(index, selected, skill) {
     const p = problems.get(e.problem);
     e.tags.forEach((s) => p.tags.add(s));
     if (!p.cells.has(e.classId))
-      p.cells.set(e.classId, { classId: e.classId, students: new Set(), affected: new Set() });
+      p.cells.set(e.classId, {
+        classId: e.classId,
+        students: new Set(),
+        affected: new Set(),
+        firstIncorrect: new Set(),
+        hintFirst: new Set(),
+        stepsFirst: new Set(),
+      });
     const cell = p.cells.get(e.classId);
     if (cell.students.has(e.student)) continue;
     cell.students.add(e.student);
     if (!e.correct) cell.affected.add(e.student);
+    if (!e.correct && e.action === 0) cell.firstIncorrect.add(e.student);
+    if (e.action === 1) cell.hintFirst.add(e.student);
+    if (e.action === 2) cell.stepsFirst.add(e.student);
   }
   return { problems, studentCount: students.size, count };
 }

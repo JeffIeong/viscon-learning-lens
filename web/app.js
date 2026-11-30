@@ -1,5 +1,14 @@
 import { groups, indexData, overview, rankProblems, trace } from "./model.js";
 import { drawFlow, drawPeerPath, outcomeOf } from "./path-views.js";
+import { buildAnalysis, ANALYSIS_VERSION } from "./analysis.js";
+import { drawQuestionFlow, drawSequenceRows } from "./question-views.js";
+import {
+  encodeSelection,
+  decodeSelection,
+  buildStorySnapshot,
+  serializeStories,
+  parseStories,
+} from "./story-state.js";
 
 const $ = (id) => document.getElementById(id);
 const area = (id) => d3.select("#" + id);
@@ -11,11 +20,11 @@ const clear = (id) => {
 const fmt = (n) => n.toLocaleString("zh-CN");
 const pct = (n) => Math.round(100 * n) + "%";
 const empty = (node, message) => node.append("p").attr("class", "empty").text(message);
-const pageSize = 6;
+const pageSize = 4;
 const exampleClasses = [12340, 12438, 12542, 13241, 13804];
 const defaultGroup = "incorrectThenHint";
 const bookKey = "learning-lens.story.v1";
-let index, scope, state, summary, ranked, filtered, evidence, currentSkills;
+let index, scope, state, summary, ranked, filtered, evidence, currentSkills, analysis;
 let overviewKey,
   rankingKey,
   traceKey,
@@ -24,8 +33,7 @@ let overviewKey,
 let book = [],
   playback = null;
 try {
-  const stored = JSON.parse(localStorage.getItem(bookKey) || "[]");
-  if (Array.isArray(stored)) book = stored.filter((s) => s && s.state && typeof s.note === "string");
+  book = parseStories(localStorage.getItem(bookKey) || "[]");
 } catch {
   /* The explorer also works when browser storage is unavailable. */
 }
@@ -39,13 +47,18 @@ function defaults(classes) {
     query: "",
     problem: 61117,
     traceSkill: 47,
-    group: defaultGroup,
+    group: "all",
     outcome: "all",
     peerScope: "class",
     openTeeth: 7,
     peerOrder: 0,
     target: "all",
     student: 0,
+    compareStudent: 0,
+    horizon: 1,
+    pattern: "all",
+    expanded: false,
+    matrixMetric: "affected",
   };
 }
 
@@ -81,12 +94,20 @@ async function loadDataset(nextScope) {
     index = indexData(data);
     scope = nextScope;
     state = defaults(index.classes);
+    let urlWarning = "";
+    if (ticket === 1 && location.search) {
+      const restored = decodeSelection(location.search, index);
+      if (!restored.dataVersion || restored.dataVersion === index.version) {
+        state = { ...state, ...restored.state };
+      } else urlWarning = "链接的数据版本与当前文件不同，已显示当前数据的默认范围。";
+    }
     overviewKey = rankingKey = traceKey = null;
     page = 0;
     $("dataset").value = scope;
     options($("skill"), [[0, "全部知识点"], ...index.skills.map((s) => [s, skillName(s)])], 0);
     $("status").textContent = "";
     render();
+    if (urlWarning) $("status").textContent = urlWarning;
     return true;
   } catch (err) {
     if (ticket === loadTicket) {
@@ -101,6 +122,11 @@ function edit(change) {
   if (!state) return;
   playback = null;
   $("status").textContent = "";
+  if (["classes", "problem", "skill", "traceSkill", "group"].some((k) => k in change)) {
+    change = { target: "all", outcome: "all", pattern: "all", student: 0, compareStudent: 0, ...change };
+  } else if ("target" in change || "outcome" in change) {
+    change = { pattern: "all", student: 0, compareStudent: 0, ...change };
+  }
   Object.assign(state, change);
   render();
 }
@@ -122,6 +148,8 @@ function render() {
     state.problem = filtered[0]?.p.id ?? 0;
     state.student = 0;
     state.target = "all";
+    state.outcome = state.pattern = "all";
+    state.compareStudent = 0;
   }
   const p = summary.problems.get(state.problem);
   currentSkills = p ? [...p.tags].sort((a, b) => a - b) : [];
@@ -145,10 +173,9 @@ function render() {
   drawRank();
   drawClasses(p);
   drawFollow();
-  $("paperFigures").href = "figures.html?" + new URLSearchParams({
-    scope, classes:state.classes.join(","), problem:state.problem, skill:state.traceSkill, student:state.student
-  });
+  $("paperFigures").href = "figures.html?" + encodeSelection(state, scope, index.version);
   drawFlow($("flow"), evidence, state);
+  drawAnalysis();
   drawStory();
 }
 
@@ -239,20 +266,70 @@ function bar(node, fraction, color = "#49967a", css = "bar-svg") {
 function drawRank() {
   const box = clear("rankRows");
   if (!filtered.length) empty(box, "没有符合条件的题目。可以降低门槛、清除搜索或多选几个班级。");
+  $("matrixMetric").value = state.matrixMetric;
+  const metric = state.matrixMetric || "affected";
+  const metricName = {
+    affected: "未独立首答正确",
+    firstIncorrect: "先作答且答错",
+    hintFirst: "先请求提示",
+    stepsFirst: "先请求分步",
+  }[metric];
+  const table = box.append("table").attr("class", "problem-matrix");
+  const head = table.append("thead").append("tr");
+  head.append("th").text("起点题目");
+  for (const id of state.classes) head.append("th").text("班 " + id);
+  head.append("th").text("达标 / 可比班");
+  head.append("th").text("涉及学生");
+  const body = table.append("tbody");
   for (const r of filtered.slice(page * pageSize, (page + 1) * pageSize)) {
-    const btn = box
+    const row = body.append("tr").attr("class", r.p.id === state.problem ? "selected" : "");
+    const choose = () =>
+      edit({ problem: r.p.id, traceSkill: state.skill || state.traceSkill, group: "all" });
+    row
+      .append("th")
       .append("button")
-      .attr("class", "rank-grid rank-row" + (r.p.id === state.problem ? " selected" : ""))
-      .attr("aria-pressed", r.p.id === state.problem)
       .attr("data-problem", r.p.id)
-      .on("click", () =>
-        edit({ problem: r.p.id, traceSkill: state.skill, group: defaultGroup, target: "all", student: 0 }),
-      );
-    btn.append("b").text("#" + r.p.id);
-    const middle = btn.append("span").attr("class", "rank-bar");
-    bar(middle, r.classes.length / r.eligible);
-    middle.append("span").text(r.classes.length + " / " + r.eligible);
-    btn.append("span").text(r.affected + " 人");
+      .attr("aria-pressed", r.p.id === state.problem)
+      .text("#" + r.p.id)
+      .on("click", choose);
+    for (const id of state.classes) {
+      const cell = r.p.cells.get(id),
+        n = cell?.students.size || 0,
+        k = cell?.[metric]?.size || 0;
+      const eligible = n >= state.minN;
+      const btn = row
+        .append("td")
+        .append("button")
+        .attr("class", "heat-cell" + (!eligible ? " low-sample" : ""))
+        .attr("data-cell", r.p.id + "/" + id)
+        .style("background", n ? d3.interpolateRgb("#eff5f2", "#b76e48")((k / n) * 0.88) : "#f2f4f5")
+        .style("color", n && k / n > 0.65 ? "#fff" : "#273b36")
+        .attr(
+          "title",
+          "题 " +
+            r.p.id +
+            " · 班 " +
+            id +
+            " · " +
+            metricName +
+            " " +
+            k +
+            "/" +
+            n +
+            (!eligible ? " · 参与人数不足" : ""),
+        )
+        .on("click", choose);
+      btn.append("strong").text(n ? k + " / " + n : "—");
+      btn.append("small").text(n ? pct(k / n) + (!eligible ? " · 少量" : "") : "无记录");
+    }
+    row
+      .append("td")
+      .attr("class", "matrix-total")
+      .text(r.classes.length + " / " + r.eligible);
+    row
+      .append("td")
+      .attr("class", "matrix-total")
+      .text(r.affected + " 人");
   }
   const pages = clear("pages");
   pages
@@ -371,13 +448,21 @@ function drawFollow() {
     state.traceSkill,
   );
   const byGroup = d3.group(evidence, (d) => d.group);
-  if (!byGroup.has(state.group)) state.group = Object.keys(groups).find((g) => byGroup.has(g)) || "";
+  byGroup.set("all", evidence);
+  options(
+    $("sourceGroup"),
+    [["all", "全部起点行为"], ...Object.entries(groups)].map(([id, label]) => [
+      id,
+      label + " · " + (byGroup.get(id)?.length || 0) + " 人",
+    ]),
+    state.group,
+  );
   const box = clear("groups");
   box
     .append("p")
     .attr("class", "footnote group-caption")
     .text("条长为后续首答正确率；分母仅含有后续记录的学生。");
-  for (const [id, label] of Object.entries(groups)) {
+  for (const [id, label] of [["all", "全部起点行为"], ...Object.entries(groups)]) {
     const cohort = byGroup.get(id);
     if (!cohort) continue;
     const n = cohort.filter((e) => e.next).length,
@@ -419,7 +504,8 @@ function drawFollow() {
     );
   const choices = [["all", "全部学生"], ...byTarget.map(([id]) => [String(id), "题 " + id])];
   if (missing) choices.push(["none", "无可配对记录"]);
-  if (!choices.some((c) => c[0] === state.target)) state.target = "all";
+  if (!choices.some((c) => c[0] === state.target))
+    choices.push([state.target, (state.target === "none" ? "无可配对记录" : "题 " + state.target) + " · 0 人"]);
   options($("target"), choices, state.target);
   const targets = clear("targets");
   if (!byTarget.length) empty(targets, "当前分组没有可配对的后续题。");
@@ -437,24 +523,24 @@ function drawFollow() {
       .attr("class", "row-value")
       .text(k + " / " + rows.length + " 首答正确");
   }
-  drawStudents(
-    selected.filter(
-      (e) =>
-        (state.target === "all" || (e.next ? String(e.next.problem) : "none") === state.target) &&
-        (state.outcome === "all" || outcomeOf(e) === state.outcome),
-    ),
-  );
+  analysis = buildAnalysis(index, state);
+  const selectedIds = new Set(analysis.paths.map((p) => p.student));
+  if (!selectedIds.has(state.compareStudent)) state.compareStudent = 0;
+  drawStudents(evidence.filter((e) => selectedIds.has(e.a.student)));
 }
 
 function drawStudents(rows) {
-  if (!rows.some((e) => e.a.student === state.student)) state.student = rows[0]?.a.student || 0;
+  if (!rows.some((e) => e.a.student === state.student)) state.student = 0;
   options(
     $("student"),
     rows.length
-      ? rows.map((e) => [
-          e.a.student,
-          e.a.student + " · " + (e.next ? (e.next.correct ? "后续首答正确" : "后续仍未成功") : "无后续"),
-        ])
+      ? [
+          [0, "选择一名学生"],
+          ...rows.map((e) => [
+            e.a.student,
+            e.a.student + " · " + (e.next ? (e.next.correct ? "后续首答正确" : "后续仍未成功") : "无后续"),
+          ]),
+        ]
       : [[0, "没有匹配记录"]],
     state.student,
   );
@@ -494,26 +580,135 @@ function drawStudents(rows) {
   }
 }
 
+function drawAnalysis() {
+  $("horizon").value = state.horizon;
+  $("expandGraph").textContent = state.expanded ? "收起为主要题目" : "展开全部题目";
+  const trail = clear("cohortTrail");
+  analysis.stages.forEach((stage, i) => {
+    if (i) trail.append("span").attr("aria-hidden", "true").attr("class", "trail-separator").text("›");
+    const button = trail
+      .append("button")
+      .attr("data-stage", stage.key)
+      .on("click", () => edit(stage.reset));
+    button.append("span").text(stage.label);
+    button.append("b").text(stage.n + " 人");
+  });
+  drawQuestionFlow($("questionFlow"), { analysis, state, onChange: edit });
+  drawSequenceRows($("sequenceRows"), { analysis, state, onChange: edit });
+  const box = clear("insight"),
+    n = analysis.paths.length;
+  const next = analysis.paths.filter((p) => p.events[1]);
+  const success = next.filter((p) => p.events[1].correct === 1).length;
+  box
+    .append("div")
+    .attr("class", "insight-number")
+    .html("<strong>" + n + "</strong><span>名学生在当前选择中</span>");
+  const description = state.problem
+    ? "题 " +
+      state.problem +
+      " · " +
+      (groups[state.group] || "全部起点行为") +
+      "。" +
+      (next.length
+        ? "这批学生中，下一题首答正确 " + success + " / " + next.length + " 人。"
+        : "这批学生没有可配对的后续题。")
+    : "当前条件没有可分析的题目。";
+  box.append("p").attr("class", "insight-copy").text(description);
+  const coverage = box.append("div").attr("class", "coverage-grid");
+  analysis.coverage.observedByStep.forEach((count, step) => {
+    const item = coverage.append("div");
+    item.append("small").text(step ? "后续 " + step : "起点");
+    item.append("b").text(count + " 人");
+    if (step) item.append("small").text("无记录 " + analysis.coverage.unobservedByStep[step]);
+  });
+  box.append("p").attr("class", "footnote").text("可见的先后变化用于发现复查线索，不代表提示的因果效果。");
+  const patterns = clear("patterns");
+  patterns
+    .append("p")
+    .attr("class", "pattern-context")
+    .text("按后续条件选出的 " + analysis.outcomes.n + " 人分组");
+  const max = Math.max(1, ...analysis.outcomes.patterns.map((p) => p.n));
+  for (const p of analysis.outcomes.patterns) {
+    const btn = patterns
+      .append("button")
+      .attr("class", "pattern-row" + (state.pattern === p.pattern ? " selected" : ""))
+      .attr("data-pattern", p.pattern)
+      .attr("aria-pressed", state.pattern === p.pattern)
+      .attr("aria-label", "后续模式 " + p.pattern + "，" + p.n + " 人")
+      .on("click", () =>
+        edit({
+          pattern: state.pattern === p.pattern ? "all" : p.pattern,
+          horizon: 3,
+          student: 0,
+          compareStudent: 0,
+        }),
+      );
+    const marks = btn.append("span").attr("class", "pattern-marks");
+    [...p.pattern].forEach((c) =>
+      marks
+        .append("i")
+        .attr("class", c === "1" ? "correct" : c === "0" ? "affected" : "unknown")
+        .text(c === "1" ? "●" : c === "0" ? "○" : "—"),
+    );
+    const track = btn.append("span").attr("class", "pattern-bar");
+    track.append("i").style("width", (p.n / max) * 100 + "%");
+    btn.append("b").text(p.n);
+  }
+  if (!analysis.outcomes.patterns.length)
+    patterns.append("p").attr("class", "empty").text("没有匹配的学生。");
+  if (state.outcome === "success" && analysis.outcomes.n) {
+    const note = patterns.append("div").attr("class", "pattern-summary");
+    note
+      .append("p")
+      .text(
+        "三题均首答正确 " +
+          analysis.outcomes.sustainedN +
+          " 人；已观测到再次未成功 " +
+          analysis.outcomes.recurringN +
+          " 人。",
+      );
+    note
+      .append("button")
+      .attr("class", "text-button")
+      .text("只看再次未成功者")
+      .on("click", () => edit({ pattern: "recurring", horizon: 3, student: 0, compareStudent: 0 }));
+  }
+  $("clearPattern").disabled = state.pattern === "all";
+  $("saveSide").disabled = !state.problem;
+  $("storyCount").textContent = book.length + " 个已保存节点 · 支持 JSON 交接";
+  $("exportStories").textContent = book.length ? "导出故事" : "导出当前观察";
+}
+
 const caseSteps = [
   {
     note: "题 61117 在这五个班都达到筛查门槛。90 人中有 56 人未独立首答正确。",
-    changes: {},
+    changes: { group: "all" },
     section: ".top-grid",
   },
   {
     note: "23 人先答错并在题内请求过提示。他们都有后续同知识点异题，13 人的后续首答正确。",
-    changes: {},
+    changes: { group: defaultGroup },
     section: ".follow",
   },
   {
     note: "有 3 人的下一道同知识点题都是 61103，其中 2 人首答正确。学生 80228 在起点请求了 5 次提示，后续题首答正确。",
-    changes: { target: "61103", student: 80228 },
-    section: ".evidence-grid",
+    changes: { group: defaultGroup, target: "61103", student: 80228, compareStudent: 81896, horizon: 3 },
+    section: ".sequence-card",
   },
   {
     note: "学生 81896 在起点同样请求了 5 次提示，但在 61103 上仍然首答错误，整题提交了 10 次。",
-    changes: { target: "61103", student: 81896 },
-    section: ".evidence-grid",
+    changes: { group: defaultGroup, target: "61103", student: 81896, compareStudent: 79481, horizon: 3 },
+    section: ".sequence-card",
+  },
+  {
+    note: "明确返回全部后续题。23 名先答错且请求过提示者中，13 人下一题首答正确；这 13 人都有三题记录，4 人三题均成功，9 人又出现未独立首答正确。",
+    changes: { group: defaultGroup, target: "all", outcome: "success", horizon: 3, student: 79481 },
+    section: ".analysis-workspace",
+  },
+  {
+    note: "聚焦这 9 名再次未独立首答正确的学生。查看具体题号和提示、提交记录，找到需要继续复查的学习经历。",
+    changes: { group: defaultGroup, outcome: "success", pattern: "recurring", horizon: 3 },
+    section: ".sequence-card",
   },
 ];
 
@@ -564,11 +759,11 @@ function drawStory() {
       drawStory();
     });
   box.append("p").text(items[i].note);
-  const destination = type === "demo" ? caseSteps[i].section : ".evidence-grid";
+  const destination = type === "demo" ? caseSteps[i].section : ".analysis-workspace";
   box
     .append("button")
     .attr("class", "text-button")
-    .text("定位对应视图 ↓")
+    .text("定位对应视图")
     .on("click", () =>
       document.querySelector(destination).scrollIntoView({ behavior: "smooth", block: "center" }),
     );
@@ -583,6 +778,10 @@ async function play(type, i) {
     $("status").textContent = "该节点的数据版本与当前文件不同，请恢复原数据后回放。";
     return;
   }
+  if (type === "saved" && item.analysisVersion && item.analysisVersion !== ANALYSIS_VERSION) {
+    $("status").textContent = "该故事使用不同的分析口径版本，无法直接回放。";
+    return;
+  }
   state =
     type === "demo"
       ? { ...defaults(exampleClasses), ...item.changes }
@@ -595,7 +794,14 @@ async function play(type, i) {
     page = Math.floor(position / pageSize);
     drawRank();
   }
-  $("status").textContent = "";
+  $("status").textContent =
+    type === "saved" && item.legacy ? "正在回放旧版下一题故事，未套用三题结局条件。" : "";
+  if (type === "saved" && !item.legacy && item.evidence?.studentIds) {
+    const expected = [...item.evidence.studentIds].sort((a, b) => a - b);
+    const actual = analysis.paths.map((p) => p.student).sort((a, b) => a - b);
+    if (JSON.stringify(expected) !== JSON.stringify(actual))
+      $("status").textContent = "回放成员与保存的证据不一致，请核对故事数据与分析版本。";
+  }
 }
 
 $("dataset").onchange = async (e) => {
@@ -623,6 +829,25 @@ $("traceSkill").onchange = (e) => edit({ traceSkill: Number(e.target.value), tar
 $("target").onchange = (e) => edit({ target: e.target.value, student: 0 });
 $("student").onchange = (e) => edit({ student: Number(e.target.value) });
 $("outcome").onchange = (e) => edit({ outcome: e.target.value, student: 0 });
+$("sourceGroup").onchange = (e) => edit({ group: e.target.value });
+$("matrixMetric").onchange = (e) => edit({ matrixMetric: e.target.value });
+$("horizon").onchange = (e) => edit({ horizon: Number(e.target.value) });
+$("expandGraph").onclick = () => edit({ expanded: !state.expanded });
+$("clearPattern").onclick = () => edit({ pattern: "all", student: 0, compareStudent: 0 });
+$("clearPathFilters").onclick = () =>
+  edit({ target: "all", outcome: "all", pattern: "all", student: 0, compareStudent: 0 });
+$("demoOverview").onclick = async () => {
+  await play("demo", 0);
+  document.querySelector(".overview-card").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("demoSplit").onclick = async () => {
+  await play("demo", 2);
+  $("questionPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("demoSustain").onclick = async () => {
+  await play("demo", 4);
+  $("questionPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+};
 $("peerScope").onchange = (e) => edit({ peerScope: e.target.value });
 $("openTeeth").oninput = (e) => edit({ openTeeth: Number(e.target.value) });
 document.querySelector("main").addEventListener("lens-select", (e) => edit(e.detail));
@@ -640,29 +865,85 @@ $("storyOpen").onclick = () => {
 };
 $("saveOpen").onclick = () => {
   if (state?.problem) {
-    $("note").value = "";
+    $("note").value = $("insight").querySelector(".insight-copy")?.textContent || "";
     $("noteDialog").showModal();
   }
 };
+$("saveSide").onclick = () => $("saveOpen").click();
 $("cancelNote").onclick = () => $("noteDialog").close();
 $("noteForm").onsubmit = (e) => {
   e.preventDefault();
   const note = $("note").value.trim();
   if (!note) return;
-  const next = [...book, { scope, version: index.version, state: structuredClone(state), note }];
   try {
-    localStorage.setItem(bookKey, JSON.stringify(next));
+    const snapshot = buildStorySnapshot({
+      scope,
+      version: index.version,
+      state,
+      note,
+      evidence: analysis.paths,
+    });
+    const next = [...book, snapshot];
+    localStorage.setItem(bookKey, serializeStories(next));
     book = next;
     $("noteDialog").close();
     playback = { type: "saved", i: book.length - 1 };
     drawStory();
+    drawAnalysis();
     $("status").textContent = "";
   } catch {
     $("noteDialog").close();
     $("status").textContent = "浏览器未能保存节点，请检查本地存储空间或浏览器权限。";
   }
 };
+$("exportStories").onclick = () => {
+  try {
+    const nodes = book.length
+      ? book
+      : [
+          buildStorySnapshot({
+            scope,
+            version: index.version,
+            state,
+            note: $("insight").querySelector(".insight-copy")?.textContent || "当前观察",
+            evidence: analysis.paths,
+          }),
+        ];
+    const blob = new Blob([serializeStories(nodes)], { type: "application/json" });
+    const url = URL.createObjectURL(blob),
+      link = document.createElement("a");
+    link.href = url;
+    link.download = "learning-lens-stories.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    $("status").textContent = "已导出 " + nodes.length + " 个故事节点，包含筛选与证据 ID。";
+  } catch (error) {
+    $("status").textContent = error.message;
+  }
+};
+$("importStories").onclick = () => $("storyFile").click();
+$("storyFile").onchange = async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    if (file.size > 2 * 1024 * 1024) throw Error("故事文件请保持在 2 MB 以内。");
+    const incoming = parseStories(await file.text());
+    if (!incoming.length) throw Error("文件中没有故事节点。");
+    const next = [...book, ...incoming];
+    const serialized = serializeStories(next);
+    const first = book.length;
+    localStorage.setItem(bookKey, serialized);
+    book = next;
+    await play("saved", first);
+    drawAnalysis();
+    if (!$("status").textContent)
+      $("status").textContent = "已导入 " + incoming.length + " 个节点并恢复第一条观察。";
+  } catch (error) {
+    $("status").textContent = error.message;
+  }
+  event.target.value = "";
+};
 document.addEventListener("click", (e) => {
   if (!e.composedPath().includes($("classPicker"))) $("classPicker").open = false;
 });
-loadDataset("demo");
+loadDataset(new URLSearchParams(location.search).get("scope") === "full" ? "full" : "demo");
