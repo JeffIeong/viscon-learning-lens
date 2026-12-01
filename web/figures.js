@@ -17,7 +17,7 @@ let index,
   activeBranch,
   activeNode;
 function updateReturnLink() {
-  document.querySelector("header a").href = "./?" + encodeSelection(selection, scope, index.version);
+  document.querySelector("header a").href = "explorer.html?" + encodeSelection(selection, scope, index.version);
 }
 function draw() {
   const current = paths.find((p) => p.student === Number(el("student").value));

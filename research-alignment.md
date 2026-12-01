@@ -1,10 +1,104 @@
 # VisConPJ 数据与设计对接稿
 
-2026-11-30 · 用户已确认「自由探索与案例回放」首版。教师先找多个班反复出现的困难，再沿同一批学生的记录，查看提示、分步请求或再次尝试之后，哪些后续题出现首答成功、哪些困难持续。以下保留设计取舍和原始数据核验过程。已实现功能、验收入口与双人交接以 [README](README.md) 为准。
+**当前版本：2026-12-01，领域先行。** 新首页先呈现领域与班级的分布，再展开知识点、定位具体题目。本轮暂止于题目核查；如何从领域中的困难进入学生追踪、采用什么故事与配对方式，留待下一轮共同确定。2026-11-30 的追踪与故事系统作为 `explorer.html` 保留，以下历史章节不代表新版首页已经接入追踪。[运行与双人交接](README.md)
 
-本轮新增的[五张故事卡与视图草案](#故事驱动的设计草案--2026-11-30)位于文末，附有真实结局、反例、联动设计和复算入口。新设计与已实现功能分别标明。
+## 领域先行新版 · 2026-12-01
 
-随后用户要求检索 IEEE VIS / IEEE TVCG 方法，并在实施前讨论数据、图表和接口。用户现已确认“可以你先做出来让我看看效果如何”，本轮已实现具体题流图、学生序列、群体筛选链和故事交接。文末保留[文献与实施前对接](#文献与实施前对接--2026-11-30)的设计依据，并更新实际接口与验收结果。
+### 本轮问题与交互顺序
+
+本轮回答三件事：所选班级的困难或求助行为集中在哪些教学领域；这些分布在各班有何差异；进一步查看哪个知识点、哪一道具体题，才能核查领域汇总背后的构成。领域汇总只提供复查线索，不把不同题目构成的班级比例当作可直接比较的能力分数。
+
+入口固定为 `index.html → domains.js → domain-model.js / domain-charts.js`，样式由 `domains.css` 维护。先选数据范围、班级与行为指标，再点领域；点选会显示领域摘要和完整的题目列表。用户再点“展开知识点矩阵”进入知识点层，选择知识点筛题，或直接在题目列表按题号搜索。点题号显示逐班分子、分母和行为构成，本轮不自动跳到学生追踪。
+
+旧页面保存为 `explorer.html`，继续使用 `app.js / style.css`。旧首页 URL 含 `problem` 参数时转到 `explorer.html` 并保留查询字符串；`figures.html` 返回该历史探索页。新版只读取 `scope=demo|full` 的数据范围入口，尚未增加领域故事存档或完整状态链接。两个页面使用同一份基础导出，领域页没有复用旧追踪状态作为隐藏筛选。
+
+### 分类不是官方上层标签
+
+分类版本为 `teaching-domains-v1`。`domain-model.js` 按 **skill ID 显式映射**，保存可核对的官方英文名与项目中文标签，不用关键词猜测归属。当前目录 123 个非空技能 ID 均可审计。
+
+| ID | 项目领域 | 归类边界 |
+| --- | --- | --- |
+| `number` | 数与运算 | 数的表示、顺序、性质及整数、小数、实数运算。 |
+| `fraction` | 分数与比例 | 分数、百分数、比、比例与变化率，包含比例尺。 |
+| `algebra` | 代数与函数 | 代数式、方程、不等式、函数、斜率和截距。 |
+| `geometry` | 几何 | 图形关系、角、全等、相似、变换与中点。 |
+| `measurement` | 测量 | 单位、读尺、长度/周长、面积、表面积、体积。 |
+| `statistics` | 统计与概率 | 数据图表、描述统计、计数方法与概率。 |
+| `unclassified` | 未分类知识点 | 已知 12 个缺名称的 ID，以及新增或未审核的 ID。 |
+| `missing` | 未标注知识点 | 原记录没有任何 skill ID。 |
+
+前六类是项目自定义教学领域，后两类保留标签质量信息。领域不是官方课程标准、年级或先修关系。若同学调整边界，应修改显式 ID 表、分类版本、验证预期与页面说明，不能仅改显示名称。缺少标签的数据不从总览中删除；全量数据有 15,749 条未标注知识点首遇记录。
+
+### 聚合与四项指标的契约
+
+基础导出仍限定 `original=1`、`tutor_mode=tutor`，以 `order_id` 合并重复技能行。领域统计进一步按 **班级 × 学生 × 题目** 取最小 `order_id` 的首次记录，再按该记录所带的全部技能标签归类。此处的 n 是学生–题目首遇记录数，一名学生做十题可贡献十条；`studentN` 则另按学生 ID 去重。
+
+同一首次记录带多个同域技能，在领域中只计一次；跨域技能则在各所属领域各计一次。知识点明细各保留其关联，因此同域技能行也存在重叠。领域内的题目明细按题聚合，同一题只出现一次，并保留完整技能列表和本领域技能列表。领域/知识点数值不可直接相加后当作总记录数或独立学生数，Treemap 面积也不是互斥学生构成。
+
+| 指标 | 分子 k | 分母 n |
+| --- | --- | --- |
+| `affected` 未独立首答正确 | `correct === 0` | 当前单元格或聚合行的首遇记录数 |
+| `firstIncorrect` 先作答且答错 | `correct === 0 && action === 0` | 同上 |
+| `hintFirst` 先请求提示 | `action === 1` | 同上 |
+| `stepsFirst` 先请求分步 | `action === 2` | 同上 |
+
+比例为 k/n；n=0 时为 null，不补零。`correct=0` 不能单独解释为答错，提示/分步请求也不能自动解释为负面行为。领域图关注首个动作；题内 `hint_count/attempt_count` 的汇总不是这两项求助指标的分子，也不被拆成虚构的动作日志。
+
+独立复算的五班案例为 **28,615 条源记录 → 28,190 条首遇记录，363 名学生、6,860 道题**。总体未独立首答正确 11,032 条，其中先答错 7,345、先提示 2,811、先分步 876。分数与比例领域为 **7,329 / 16,966（43.2%）**。3,046 条记录跨领域；领域归属记录合计 33,219。全量为 **275,199 条源记录 → 271,928 条首遇记录、4,214 名学生、250 个班**。这些数字与历史追踪页面的“每名学生唯一锚点人数”属于不同聚合层，不能直接互换。
+
+### 图形、联动与显示边界
+
+| 视图 | 视觉编码与交互 | 必须保留的解释 |
+| --- | --- | --- |
+| 领域 × 班级矩阵 | 行为领域，列为班级；固定 0–100% 顺序色阶，格内显示比例，提示提供该格分子分母；行标题旁的记录数合计全部已选班级。行或格选择领域。 | 无记录用灰色，不能与 0% 混用。换班级、指标、分页后不自动重定色阶。 |
+| 知识点 × 班级矩阵 | 同一绘图接口接收知识点行，颜色与分母规则不变；选择行筛选该领域的题目。 | 同域多个知识点可能共享首遇记录。 |
+| Treemap | 面积为 n，颜色为当前指标 k/n；可切换领域或知识点层，选区块看明细。 | 汇总全部已选班级；矩阵每页 12 班只是显示分页。重叠归属使面积不能解释为独立学生份额；零记录类别没有面积。 |
+| 题目列表与逐班明细 | 展示题号、技能、k/n、比例、参与班级数；按指标记录数/比例/班级覆盖排序，支持搜索与每页 8 题。 | 领域比例受题目构成影响，需回到同一道题核查差异。低样本不能因排序或标记被隐去。 |
+
+少量记录门槛默认 10，仅用于虚线或文字标记，不筛掉数据。颜色之外保留数字、标签和缺失/少量提示；交互行和区块可用 Enter / 空格激活，窄窗口采用图表/表格局部滚动。班级清空会保留清空状态并展示空态，不自动回到全体班级。
+
+设计参考 [D3 官方图库](https://observablehq.com/@d3/gallery)、[The impact of vaccines](https://observablehq.github.io/notebook-kit/ex/d3/impact-of-vaccines) 与 [D3 Treemap](https://observablehq.com/@d3/treemap)。矩阵借鉴分类行、规则网格和数值颜色，项目轴改为领域/知识点与班级；固定比例尺替代原例按数据最大值设置的强度尺。Treemap 用于补充记录规模，矩阵仍承担逐班比较。这里是本地 D3 v7 的独立实现，不宣称复现疫苗案例的研究问题或新增教育方法有效性证据。
+
+### 两个 UI skill 的安装与取舍
+
+按用户要求于 2026-12-01 通过 Codex 官方 `skill-installer` 脚本下载固定 commit 的 skill 目录。安装前检查目标目录，未覆盖已有资源；这是本机 Codex SKILL 安装，**没有执行插件市场注册或修改插件配置**。每份安装保留 `INSTALLED-SOURCE.json`，无需网页使用者也安装这些工具。
+
+| Skill | 源 commit、目录与本机安装 |
+| --- | --- |
+| `design-taste-frontend`（tasteskill 2.5.1） | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill/tree/952435f63acece7d2fcb4b4d3c1786c1c43603e0/skills/taste-skill)，`952435f63acece7d2fcb4b4d3c1786c1c43603e0`；源 `skills/taste-skill` → `C:/Users/KitRC/.codex/skills/taste-skill/SKILL.md`。 |
+| `ui-ux-pro-max` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/8dcc92c1970fa40d204dcdcce42bda9862371501/.claude/skills/ui-ux-pro-max)，`8dcc92c1970fa40d204dcdcce42bda9862371501`；源 `.claude/skills/ui-ux-pro-max` → `C:/Users/KitRC/.codex/skills/ui-ux-pro-max/SKILL.md`。 |
+
+已阅读两份 SKILL，执行脚本前检查其内容。本轮采用 Taste 中一致的对齐、字体/控件系统、清晰文案和交互反馈；其规则主要面向营销网站，未采用全屏首屏、照片、WebGL、强动效及禁用说明文字等不适合数据工作台的要求。未执行其营销页面检查脚本，也未声称通过完整 skill 完成门槛。
+
+UI UX Pro Max 的离线查询用于核对数据密集仪表板、比较/下钻、热力图、焦点可见与表格滚动。最终采用数字与颜色并列、固定顺序色阶、低动效和局部横向滚动；保留系统中文字体。通用搜索曾误匹配销售落地页与滚动动效建议，未采用；无中文覆盖的推荐字体和通用冷暖分歧色也未直接套用。工具建议服务当前分析任务，不替代数据语义、用户反馈或真实浏览器检查。
+
+### 模块接口与两人分工
+
+仍使用离线 Python 导出和静态 JSON，不新增服务端 API。`model.js/indexData` 解码现有九列并保留 `index.version`。领域模块版本与数据版本分别记录，页面层负责交互，图表层只使用传入统计。
+
+| 接口 | 输入与返回 |
+| --- | --- |
+| `DOMAIN_DEFINITIONS / SKILL_DEFINITIONS / skillInfo(index, id)` | 显式领域和知识点元数据；缺 ID → missing，未知 ID → unclassified。 |
+| `aggregateDomains(index, classes)` | 返回 `version, dataVersion, classes, totals, domains, domainById`。领域行含 `n, counts, studentN, problemN, skillN, classN, cells`；cells 为班级 Map。totals 另保留 `sourceRecordN, multiSkillRecordN, crossDomainRecordN, missingSkillN, unclassifiedSkillN, domainMembershipN`。 |
+| `getDomainDetail(index, classes, domainId, {metric, sort})` | 返回领域、知识点 skills、题目 questions；行增加 k/rate，题目保留完整 skillIds 与本域 domainSkillIds。模块排序支持 rate/count/students/problem，页面层另实现 coverage。 |
+| `drawDomainMatrix / drawDomainTreemap(container, options)` | 接收 rows/classes/metric/minN/selectedId/onSelect；矩阵显示指定列，Treemap 用行总量。选择回传 ID，不在绘图函数中重新筛选或去重。 |
+| `colorForRate(rate)` | 图形、题目比例条和图例共用固定 0–100% 色阶。 |
+
+`domains.js` 的状态为 `classes/metric/view/domain/level/skill/minN/query/sort/page/classPage/question`，`scope` 另控制 demo/full。数据侧同学维护显式映射、计数与 `verify-domains.mjs`；界面侧同学维护 `index.html/domains.js/domains.css/domain-charts.js`。两人共同复核领域边界、题目构成差异与空/少量记录的表达。旧 `analysis.js/story-state.js` 继续服务前版，不能把其学生群体分母直接替换成领域记录分母。
+
+### 验收证据与尚未验证的部分
+
+新回归命令 `node verify-domains.mjs` 覆盖技能目录、首次记录选择、同域去重/跨域重计、四项指标、领域到题目的计数守恒、未知/缺失标签、空班级及缓存，并在本地 full.json 存在时核对全量首遇记录。案例题 61117 仍为五班 **7/11、22/39、12/17、7/10、8/13**；它在领域题目列表中以 56/90 出现，先求提示指标为 22/90。
+
+原三条回归保留：`node verify-case.mjs`、`node verify-stories.mjs`、`node verify-story-state.mjs`。它们保护历史页面的配对、群体与故事语义，不用于宣称新版界面视觉正确。
+
+本轮四条回归均通过。使用真实模块与数据的模拟 DOM 检查通过领域→知识点→题目联动、四指标、矩阵/Treemap 切换、空班级/重置、250 班分页及零记录知识点保留；尺寸、滚动与部分表单 API 由模拟环境提供。对 1,001 个色阶位置检查文字对比度，最低为 4.593:1。D3 导出的 SVG 经渲染为 [PNG](docs/domain-heatmap.png) 后完成静态图形目视检查。
+
+主页面通过本地 HTTP 服务提供；图形预览 [domain-heatmap.svg](docs/domain-heatmap.svg) 由真实数据与项目 D3 绘图函数生成，**不是页面截图**。本轮浏览器自动化两次初始化均被系统 `GetCursorPos AccessDenied` 阻断，尚未完成真实浏览器布局、文字裁切和焦点验收；DOM 交互检查及静态 SVG 不替代这项验收。尚未开展教师用户研究。
+
+## 历史阶段说明 · 2026-11-30
+
+以下保留原数据核验、故事讨论、文献筛选与旧页面的实际接口。用户当时确认了“自由探索与案例回放”，继而确认先实现具体题流图、学生序列和故事交接。该阶段的“首页”“本轮”“首版”均指现在的 `explorer.html`；实施前草案是设计沿革，不是当前待执行审批或新版功能承诺。2026-12-01 的入口、范围和接口以上文为准。
 
 ## 两个分面，共用同一批学生
 

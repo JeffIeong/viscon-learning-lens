@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg style="font-family:Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" aria-labelledby="export-title export-description" role="img" viewBox="0 0 1000 700" height="700" width="1000" xmlns="http://www.w3.org/2000/svg"><title id="export-title">习迹：五班领域困难热力图</title><desc id="export-description">真实五班数据的领域与班级热力图。颜色表示未独立首答正确的记录比例；分母是班级、学生与题目的首遇记录。灰色纹理表示无记录，虚线表示少于10条记录。</desc><rect fill="#fffefa" height="700" width="1000" /><text font-weight="650" font-size="24" fill="#2d302b" y="32" x="13">困难，集中在哪些领域？</text><text font-size="14" fill="#77786d" y="59" x="13">五班案例 · 28,190 条首遇记录 · 项目自定义教学领域</text><defs><linearGradient id="export-rate"><stop stop-color="rgb(255, 246, 183)" offset="0%" /><stop stop-color="rgb(255, 240, 168)" offset="5%" /><stop stop-color="rgb(255, 233, 153)" offset="10%" /><stop stop-color="rgb(254, 226, 139)" offset="15.000000000000002%" /><stop stop-color="rgb(254, 218, 124)" offset="20%" /><stop stop-color="rgb(254, 208, 110)" offset="25%" /><stop stop-color="rgb(254, 196, 96)" offset="30.000000000000004%" /><stop stop-color="rgb(254, 183, 84)" offset="35%" /><stop stop-color="rgb(254, 170, 74)" offset="40%" /><stop stop-color="rgb(253, 156, 67)" offset="45%" /><stop stop-color="rgb(253, 141, 61)" offset="50%" /><stop stop-color="rgb(253, 123, 55)" offset="55.00000000000001%" /><stop stop-color="rgb(251, 103, 49)" offset="60.00000000000001%" /><stop stop-color="rgb(249, 83, 43)" offset="65%" /><stop stop-color="rgb(243, 63, 38)" offset="70%" /><stop stop-color="rgb(235, 46, 34)" offset="75%" /><stop stop-color="rgb(225, 31, 32)" offset="80%" /><stop stop-color="rgb(214, 19, 32)" offset="85.00000000000001%" /><stop stop-color="rgb(200, 10, 34)" offset="90%" /><stop stop-color="rgb(184, 4, 36)" offset="95%" /><stop stop-color="rgb(166, 1, 38)" offset="100%" /></linearGradient></defs><text font-size="13" fill="#2d302b" y="87" x="13">未独立首答正确</text><rect fill="url(#export-rate)" height="13" width="165" y="74" x="138" /><text fill="#77786d" font-size="13" text-anchor="start" y="104" x="138">0%</text><text fill="#77786d" font-size="13" text-anchor="middle" y="104" x="220.5">50%</text><text fill="#77786d" font-size="13" text-anchor="end" y="104" x="303">100%</text><rect fill="#e9e9e2" height="16" width="18" y="73" x="473" /><text fill="#77786d" font-size="13" y="86" x="500">无记录</text><rect stroke-dasharray="4 3" stroke="#817d6c" fill="none" height="16" width="18" y="73" x="574" /><text fill="#77786d" font-size="13" y="86" x="601">少于 10 条首遇记录</text><g transform="translate(0,103)"><defs><pattern patternUnits="userSpaceOnUse" height="7" width="7" id="domain-chart-1-missing"><rect fill="#f0f0e9" height="7" width="7" /><path stroke-width="1" stroke="#dddfd6" d="M-1,1L1,-1M0,7L7,0M6,8L8,6" /></pattern></defs><text style="font-size:13px;fill:#77786d" y="31" x="12">领域 / 知识点</text><text style="font-size:13px;fill:#77786d" text-anchor="middle" y="22" x="317">班级</text><text style="font-size:14px;font-weight:600;fill:#2d302b" text-anchor="middle" y="42" x="317">12340</text><text style="font-size:13px;fill:#77786d" text-anchor="middle" y="22" x="467">班级</text><text style="font-size:14px;font-weight:600;fill:#2d302b" text-anchor="middle" y="42" x="467">12438</text><text style="font-size:13px;fill:#77786d" text-anchor="middle" y="22" x="617">班级</text><text style="font-size:14px;font-weight:600;fill:#2d302b" text-anchor="middle" y="42" x="617">12542</text><text style="font-size:13px;fill:#77786d" text-anchor="middle" y="22" x="767">班级</text><text style="font-size:14px;font-weight:600;fill:#2d302b" text-anchor="middle" y="42" x="767">13241</text><text style="font-size:13px;fill:#77786d" text-anchor="middle" y="22" x="917">班级</text><text style="font-size:14px;font-weight:600;fill:#2d302b" text-anchor="middle" y="42" x="917">13804</text><g><g role="button" aria-label="数与运算；合计 6,089 条首遇记录；按回车选择" aria-pressed="false" data-domain="number" data-domain-row="number" transform="translate(0,57)" class="dv-matrix-row"><rect fill="#fffefa" height="57" width="242" /><rect fill="none" height="41" width="4" y="8" x="1" /><text style="font-size:14px;font-weight:500;fill:#2d302b" y="24" x="13">数与运算<title>数与运算</title></text><text style="font-size:13px;fill:#77786d" y="44" x="13">6,089 条首遇记录</text><g role="button" aria-pressed="false" aria-label="数与运算
+班级 12340
+未独立首答正确：11 / 101（11%）
+分母：101 条班级 × 学生 × 题目的首遇记录
+涉及学生 18 人；具体题 82 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.10891089108910891" data-numerator="11" data-n="101" data-class="12340" data-domain-cell="number/12340" transform="translate(242,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(255, 232, 151)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">11%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>数与运算
+班级 12340
+未独立首答正确：11 / 101（11%）
+分母：101 条班级 × 学生 × 题目的首遇记录
+涉及学生 18 人；具体题 82 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="数与运算
+班级 12438
+未独立首答正确：139 / 719（19%）
+分母：719 条班级 × 学生 × 题目的首遇记录
+涉及学生 88 人；具体题 275 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.1933240611961057" data-numerator="139" data-n="719" data-class="12438" data-domain-cell="number/12438" transform="translate(392,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(254, 219, 126)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">19%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>数与运算
+班级 12438
+未独立首答正确：139 / 719（19%）
+分母：719 条班级 × 学生 × 题目的首遇记录
+涉及学生 88 人；具体题 275 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="数与运算
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12542" data-domain-cell="number/12542" transform="translate(542,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>数与运算
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="数与运算
+班级 13241
+未独立首答正确：1,361 / 5,238（26%）
+分母：5,238 条班级 × 学生 × 题目的首遇记录
+涉及学生 88 人；具体题 2,097 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.259831996945399" data-numerator="1361" data-n="5238" data-class="13241" data-domain-cell="number/13241" transform="translate(692,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(254, 205, 107)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">26%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>数与运算
+班级 13241
+未独立首答正确：1,361 / 5,238（26%）
+分母：5,238 条班级 × 学生 × 题目的首遇记录
+涉及学生 88 人；具体题 2,097 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="数与运算
+班级 13804
+未独立首答正确：7 / 31（23%）
+分母：31 条班级 × 学生 × 题目的首遇记录
+涉及学生 10 人；具体题 27 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.22580645161290322" data-numerator="7" data-n="31" data-class="13804" data-domain-cell="number/13804" transform="translate(842,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(254, 213, 117)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">23%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>数与运算
+班级 13804
+未独立首答正确：7 / 31（23%）
+分母：31 条班级 × 学生 × 题目的首遇记录
+涉及学生 10 人；具体题 27 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><line stroke="#e4e2d8" y2="56.5" y1="56.5" x2="242" x1="0" /><rect pointer-events="none" stroke="none" fill="none" height="55.4" width="998.4" y="0.8" x="0.8" class="dv-row-outline" /></g><g role="button" aria-label="分数与比例；合计 16,966 条首遇记录；按回车选择" aria-pressed="false" data-domain="fraction" data-domain-row="fraction" transform="translate(0,114)" class="dv-matrix-row"><rect fill="#fffefa" height="57" width="242" /><rect fill="none" height="41" width="4" y="8" x="1" /><text style="font-size:14px;font-weight:500;fill:#2d302b" y="24" x="13">分数与比例<title>分数与比例</title></text><text style="font-size:13px;fill:#77786d" y="44" x="13">16,966 条首遇记录</text><g role="button" aria-pressed="false" aria-label="分数与比例
+班级 12340
+未独立首答正确：1,032 / 2,052（50%）
+分母：2,052 条班级 × 学生 × 题目的首遇记录
+涉及学生 51 人；具体题 588 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.5029239766081871" data-numerator="1032" data-n="2052" data-class="12340" data-domain-cell="fraction/12340" transform="translate(242,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(253, 140, 61)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">50%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>分数与比例
+班级 12340
+未独立首答正确：1,032 / 2,052（50%）
+分母：2,052 条班级 × 学生 × 题目的首遇记录
+涉及学生 51 人；具体题 588 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="分数与比例
+班级 12438
+未独立首答正确：3,801 / 7,838（48%）
+分母：7,838 条班级 × 学生 × 题目的首遇记录
+涉及学生 90 人；具体题 902 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.48494513906608827" data-numerator="3801" data-n="7838" data-class="12438" data-domain-cell="fraction/12438" transform="translate(392,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(253, 145, 63)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">48%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>分数与比例
+班级 12438
+未独立首答正确：3,801 / 7,838（48%）
+分母：7,838 条班级 × 学生 × 题目的首遇记录
+涉及学生 90 人；具体题 902 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="分数与比例
+班级 12542
+未独立首答正确：1,135 / 2,047（55%）
+分母：2,047 条班级 × 学生 × 题目的首遇记录
+涉及学生 53 人；具体题 501 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.5544699560332194" data-numerator="1135" data-n="2047" data-class="12542" data-domain-cell="fraction/12542" transform="translate(542,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(253, 121, 55)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">55%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>分数与比例
+班级 12542
+未独立首答正确：1,135 / 2,047（55%）
+分母：2,047 条班级 × 学生 × 题目的首遇记录
+涉及学生 53 人；具体题 501 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="分数与比例
+班级 13241
+未独立首答正确：1,018 / 3,516（29%）
+分母：3,516 条班级 × 学生 × 题目的首遇记录
+涉及学生 83 人；具体题 1,602 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.2895335608646189" data-numerator="1018" data-n="3516" data-class="13241" data-domain-cell="fraction/13241" transform="translate(692,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(254, 198, 99)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">29%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>分数与比例
+班级 13241
+未独立首答正确：1,018 / 3,516（29%）
+分母：3,516 条班级 × 学生 × 题目的首遇记录
+涉及学生 83 人；具体题 1,602 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="分数与比例
+班级 13804
+未独立首答正确：343 / 1,513（23%）
+分母：1,513 条班级 × 学生 × 题目的首遇记录
+涉及学生 75 人；具体题 403 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.2267019167217449" data-numerator="343" data-n="1513" data-class="13804" data-domain-cell="fraction/13804" transform="translate(842,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(254, 213, 116)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">23%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>分数与比例
+班级 13804
+未独立首答正确：343 / 1,513（23%）
+分母：1,513 条班级 × 学生 × 题目的首遇记录
+涉及学生 75 人；具体题 403 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><line stroke="#e4e2d8" y2="56.5" y1="56.5" x2="242" x1="0" /><rect pointer-events="none" stroke="none" fill="none" height="55.4" width="998.4" y="0.8" x="0.8" class="dv-row-outline" /></g><g role="button" aria-label="代数与函数；合计 482 条首遇记录；按回车选择" aria-pressed="false" data-domain="algebra" data-domain-row="algebra" transform="translate(0,171)" class="dv-matrix-row"><rect fill="#fffefa" height="57" width="242" /><rect fill="none" height="41" width="4" y="8" x="1" /><text style="font-size:14px;font-weight:500;fill:#2d302b" y="24" x="13">代数与函数<title>代数与函数</title></text><text style="font-size:13px;fill:#77786d" y="44" x="13">482 条首遇记录</text><g role="button" aria-pressed="false" aria-label="代数与函数
+班级 12340
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12340" data-domain-cell="algebra/12340" transform="translate(242,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>代数与函数
+班级 12340
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="代数与函数
+班级 12438
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12438" data-domain-cell="algebra/12438" transform="translate(392,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>代数与函数
+班级 12438
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="代数与函数
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12542" data-domain-cell="algebra/12542" transform="translate(542,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>代数与函数
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="代数与函数
+班级 13241
+未独立首答正确：126 / 482（26%）
+分母：482 条班级 × 学生 × 题目的首遇记录
+涉及学生 28 人；具体题 350 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.26141078838174275" data-numerator="126" data-n="482" data-class="13241" data-domain-cell="algebra/13241" transform="translate(692,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(254, 205, 106)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">26%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>代数与函数
+班级 13241
+未独立首答正确：126 / 482（26%）
+分母：482 条班级 × 学生 × 题目的首遇记录
+涉及学生 28 人；具体题 350 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="代数与函数
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="13804" data-domain-cell="algebra/13804" transform="translate(842,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>代数与函数
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><line stroke="#e4e2d8" y2="56.5" y1="56.5" x2="242" x1="0" /><rect pointer-events="none" stroke="none" fill="none" height="55.4" width="998.4" y="0.8" x="0.8" class="dv-row-outline" /></g><g role="button" aria-label="几何；合计 1,214 条首遇记录；按回车选择" aria-pressed="false" data-domain="geometry" data-domain-row="geometry" transform="translate(0,228)" class="dv-matrix-row"><rect fill="#fffefa" height="57" width="242" /><rect fill="none" height="41" width="4" y="8" x="1" /><text style="font-size:14px;font-weight:500;fill:#2d302b" y="24" x="13">几何<title>几何</title></text><text style="font-size:13px;fill:#77786d" y="44" x="13">1,214 条首遇记录</text><g role="button" aria-pressed="false" aria-label="几何
+班级 12340
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12340" data-domain-cell="geometry/12340" transform="translate(242,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>几何
+班级 12340
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="几何
+班级 12438
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12438" data-domain-cell="geometry/12438" transform="translate(392,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>几何
+班级 12438
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="几何
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12542" data-domain-cell="geometry/12542" transform="translate(542,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>几何
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="几何
+班级 13241
+未独立首答正确：442 / 1,214（36%）
+分母：1,214 条班级 × 学生 × 题目的首遇记录
+涉及学生 44 人；具体题 652 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.3640856672158155" data-numerator="442" data-n="1214" data-class="13241" data-domain-cell="geometry/13241" transform="translate(692,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(254, 179, 81)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">36%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>几何
+班级 13241
+未独立首答正确：442 / 1,214（36%）
+分母：1,214 条班级 × 学生 × 题目的首遇记录
+涉及学生 44 人；具体题 652 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="几何
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="13804" data-domain-cell="geometry/13804" transform="translate(842,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>几何
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><line stroke="#e4e2d8" y2="56.5" y1="56.5" x2="242" x1="0" /><rect pointer-events="none" stroke="none" fill="none" height="55.4" width="998.4" y="0.8" x="0.8" class="dv-row-outline" /></g><g role="button" aria-label="测量；合计 623 条首遇记录；按回车选择" aria-pressed="false" data-domain="measurement" data-domain-row="measurement" transform="translate(0,285)" class="dv-matrix-row"><rect fill="#fffefa" height="57" width="242" /><rect fill="none" height="41" width="4" y="8" x="1" /><text style="font-size:14px;font-weight:500;fill:#2d302b" y="24" x="13">测量<title>测量</title></text><text style="font-size:13px;fill:#77786d" y="44" x="13">623 条首遇记录</text><g role="button" aria-pressed="false" aria-label="测量
+班级 12340
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12340" data-domain-cell="measurement/12340" transform="translate(242,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>测量
+班级 12340
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="测量
+班级 12438
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12438" data-domain-cell="measurement/12438" transform="translate(392,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>测量
+班级 12438
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="测量
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12542" data-domain-cell="measurement/12542" transform="translate(542,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>测量
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="测量
+班级 13241
+未独立首答正确：259 / 623（42%）
+分母：623 条班级 × 学生 × 题目的首遇记录
+涉及学生 65 人；具体题 438 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.4157303370786517" data-numerator="259" data-n="623" data-class="13241" data-domain-cell="measurement/13241" transform="translate(692,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(254, 165, 72)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">42%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>测量
+班级 13241
+未独立首答正确：259 / 623（42%）
+分母：623 条班级 × 学生 × 题目的首遇记录
+涉及学生 65 人；具体题 438 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="测量
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="13804" data-domain-cell="measurement/13804" transform="translate(842,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>测量
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><line stroke="#e4e2d8" y2="56.5" y1="56.5" x2="242" x1="0" /><rect pointer-events="none" stroke="none" fill="none" height="55.4" width="998.4" y="0.8" x="0.8" class="dv-row-outline" /></g><g role="button" aria-label="统计与概率；合计 4,509 条首遇记录；按回车选择" aria-pressed="false" data-domain="statistics" data-domain-row="statistics" transform="translate(0,342)" class="dv-matrix-row"><rect fill="#fffefa" height="57" width="242" /><rect fill="none" height="41" width="4" y="8" x="1" /><text style="font-size:14px;font-weight:500;fill:#2d302b" y="24" x="13">统计与概率<title>统计与概率</title></text><text style="font-size:13px;fill:#77786d" y="44" x="13">4,509 条首遇记录</text><g role="button" aria-pressed="false" aria-label="统计与概率
+班级 12340
+未独立首答正确：820 / 1,728（47%）
+分母：1,728 条班级 × 学生 × 题目的首遇记录
+涉及学生 52 人；具体题 622 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.47453703703703703" data-numerator="820" data-n="1728" data-class="12340" data-domain-cell="statistics/12340" transform="translate(242,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(253, 149, 64)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">47%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>统计与概率
+班级 12340
+未独立首答正确：820 / 1,728（47%）
+分母：1,728 条班级 × 学生 × 题目的首遇记录
+涉及学生 52 人；具体题 622 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="统计与概率
+班级 12438
+未独立首答正确：940 / 1,419（66%）
+分母：1,419 条班级 × 学生 × 题目的首遇记录
+涉及学生 82 人；具体题 100 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.6624383368569415" data-numerator="940" data-n="1419" data-class="12438" data-domain-cell="statistics/12438" transform="translate(392,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(247, 78, 42)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">66%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>统计与概率
+班级 12438
+未独立首答正确：940 / 1,419（66%）
+分母：1,419 条班级 × 学生 × 题目的首遇记录
+涉及学生 82 人；具体题 100 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="统计与概率
+班级 12542
+未独立首答正确：39 / 59（66%）
+分母：59 条班级 × 学生 × 题目的首遇记录
+涉及学生 17 人；具体题 34 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.6610169491525424" data-numerator="39" data-n="59" data-class="12542" data-domain-cell="statistics/12542" transform="translate(542,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(248, 78, 42)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">66%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>统计与概率
+班级 12542
+未独立首答正确：39 / 59（66%）
+分母：59 条班级 × 学生 × 题目的首遇记录
+涉及学生 17 人；具体题 34 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="统计与概率
+班级 13241
+未独立首答正确：408 / 1,303（31%）
+分母：1,303 条班级 × 学生 × 题目的首遇记录
+涉及学生 52 人；具体题 882 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.31312356101304684" data-numerator="408" data-n="1303" data-class="13241" data-domain-cell="statistics/13241" transform="translate(692,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(254, 192, 92)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">31%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>统计与概率
+班级 13241
+未独立首答正确：408 / 1,303（31%）
+分母：1,303 条班级 × 学生 × 题目的首遇记录
+涉及学生 52 人；具体题 882 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="统计与概率
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="13804" data-domain-cell="statistics/13804" transform="translate(842,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>统计与概率
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><line stroke="#e4e2d8" y2="56.5" y1="56.5" x2="242" x1="0" /><rect pointer-events="none" stroke="none" fill="none" height="55.4" width="998.4" y="0.8" x="0.8" class="dv-row-outline" /></g><g role="button" aria-label="未分类知识点；合计 3,336 条首遇记录；按回车选择" aria-pressed="false" data-domain="unclassified" data-domain-row="unclassified" transform="translate(0,399)" class="dv-matrix-row"><rect fill="#fffefa" height="57" width="242" /><rect fill="none" height="41" width="4" y="8" x="1" /><text style="font-size:14px;font-weight:500;fill:#2d302b" y="24" x="13">未分类知识点<title>未分类知识点</title></text><text style="font-size:13px;fill:#77786d" y="44" x="13">3,336 条首遇记录</text><g role="button" aria-pressed="false" aria-label="未分类知识点
+班级 12340
+未独立首答正确：264 / 476（55%）
+分母：476 条班级 × 学生 × 题目的首遇记录
+涉及学生 49 人；具体题 126 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.5546218487394958" data-numerator="264" data-n="476" data-class="12340" data-domain-cell="unclassified/12340" transform="translate(242,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(253, 121, 55)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">55%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未分类知识点
+班级 12340
+未独立首答正确：264 / 476（55%）
+分母：476 条班级 × 学生 × 题目的首遇记录
+涉及学生 49 人；具体题 126 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="未分类知识点
+班级 12438
+未独立首答正确：1,669 / 2,396（70%）
+分母：2,396 条班级 × 学生 × 题目的首遇记录
+涉及学生 84 人；具体题 326 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.6965776293823038" data-numerator="1669" data-n="2396" data-class="12438" data-domain-cell="unclassified/12438" transform="translate(392,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(244, 65, 39)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">70%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未分类知识点
+班级 12438
+未独立首答正确：1,669 / 2,396（70%）
+分母：2,396 条班级 × 学生 × 题目的首遇记录
+涉及学生 84 人；具体题 326 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="未分类知识点
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12542" data-domain-cell="unclassified/12542" transform="translate(542,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未分类知识点
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="未分类知识点
+班级 13241
+未独立首答正确：206 / 406（51%）
+分母：406 条班级 × 学生 × 题目的首遇记录
+涉及学生 59 人；具体题 247 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.5073891625615764" data-numerator="206" data-n="406" data-class="13241" data-domain-cell="unclassified/13241" transform="translate(692,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(253, 138, 60)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">51%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未分类知识点
+班级 13241
+未独立首答正确：206 / 406（51%）
+分母：406 条班级 × 学生 × 题目的首遇记录
+涉及学生 59 人；具体题 247 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="未分类知识点
+班级 13804
+未独立首答正确：38 / 58（66%）
+分母：58 条班级 × 学生 × 题目的首遇记录
+涉及学生 18 人；具体题 44 道
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="true" data-low-sample="false" data-rate="0.6551724137931034" data-numerator="38" data-n="58" data-class="13804" data-domain-cell="unclassified/13804" transform="translate(842,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="rgb(248, 81, 43)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#000000" text-anchor="middle" y="33.5" x="75">66%</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未分类知识点
+班级 13804
+未独立首答正确：38 / 58（66%）
+分母：58 条班级 × 学生 × 题目的首遇记录
+涉及学生 18 人；具体题 44 道
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><line stroke="#e4e2d8" y2="56.5" y1="56.5" x2="242" x1="0" /><rect pointer-events="none" stroke="none" fill="none" height="55.4" width="998.4" y="0.8" x="0.8" class="dv-row-outline" /></g><g role="button" aria-label="未标注知识点；合计 0 条首遇记录；按回车选择" aria-pressed="false" data-domain="missing" data-domain-row="missing" transform="translate(0,456)" class="dv-matrix-row"><rect fill="#fffefa" height="57" width="242" /><rect fill="none" height="41" width="4" y="8" x="1" /><text style="font-size:14px;font-weight:500;fill:#2d302b" y="24" x="13">未标注知识点<title>未标注知识点</title></text><text style="font-size:13px;fill:#77786d" y="44" x="13">0 条首遇记录</text><g role="button" aria-pressed="false" aria-label="未标注知识点
+班级 12340
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12340" data-domain-cell="missing/12340" transform="translate(242,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未标注知识点
+班级 12340
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="未标注知识点
+班级 12438
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12438" data-domain-cell="missing/12438" transform="translate(392,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未标注知识点
+班级 12438
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="未标注知识点
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="12542" data-domain-cell="missing/12542" transform="translate(542,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未标注知识点
+班级 12542
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="未标注知识点
+班级 13241
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="13241" data-domain-cell="missing/13241" transform="translate(692,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未标注知识点
+班级 13241
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><g role="button" aria-pressed="false" aria-label="未标注知识点
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。" data-observed="false" data-low-sample="false" data-rate="" data-numerator="0" data-n="0" data-class="13804" data-domain-cell="missing/13804" transform="translate(842,0)" class="dv-cell"><rect stroke-width="0.6" stroke="#e4e2d8" fill="url(#domain-chart-1-missing)" height="55" width="148" y="1" x="1" /><text style="font-size:15px;font-weight:500;fill:#8a8d82" text-anchor="middle" y="33.5" x="75">—</text><rect pointer-events="none" stroke="none" fill="none" height="54" width="147" y="1.5" x="1.5" class="dv-cell-outline" /><title>未标注知识点
+班级 13804
+未观察到首遇记录；此格不是 0%。
+自定义分析领域
+点击或按回车 / 空格选择此行。</title></g><line stroke="#e4e2d8" y2="56.5" y1="56.5" x2="242" x1="0" /><rect pointer-events="none" stroke="none" fill="none" height="55.4" width="998.4" y="0.8" x="0.8" class="dv-row-outline" /></g></g></g><text font-size="13" fill="#77786d" y="647" x="13">比例分母为“班级 × 学生 × 题目”的首遇记录，不是独立学生人数。</text><text font-size="13" fill="#77786d" y="671" x="13">跨领域题会重复归属，领域记录数不能直接相加。数据：ASSISTments 2009–2010。</text></svg>
