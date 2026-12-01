@@ -12,9 +12,11 @@
 
 ## 合并前核对
 
-- [ ] 本 PR 从任务分支合并至 main，已阅读 AGENTS.md / CONTRIBUTING.md。
+- [ ] 本 PR 来自任务分支，以正式仓库 main 为目标，已阅读 AGENTS.md / CONTRIBUTING.md。
 - [ ] 已检查 staged diff，没有全量数据、凭证、构建产物或无关工作。
 - [ ] 处理了审查意见，当前提交的 frontend 与 repository-policy 检查成功。
 - [ ] 数据口径/接口/启动方式变化已同步文档。
 
-<!-- 使用 Squash and merge；不要勾选尚未完成的检查或把任务授权当作 GitHub 批准审核。 -->
+本 PR 交由 **@JeffIeong 本人审批并执行 Squash and merge**；不要求另一位同学批准。Agent 不合并、不启用 auto-merge。
+
+<!-- 不要勾选尚未完成的检查或把任务授权当作 GitHub 批准审核。 -->

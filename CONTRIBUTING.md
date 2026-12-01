@@ -4,7 +4,7 @@
 
 ## 加入与安装
 
-需要 Node.js 22.12+、npm 10+ 和 Git。若仓库为 private，维护者需先邀请你的 GitHub 账号，你接受后才能 clone；只拿到链接并不代表拥有权限。每位同学与 Agent 使用自己的授权账号，不共享 token。实际访问和保护状态见 [repository-governance.md](docs/repository-governance.md)。
+需要 Node.js 22.12+、npm 10+ 和 Git。本仓库为 public，浏览和 clone 无需邀请；向正式仓库写入仍需权限。每位同学与 Agent 使用自己的账号，不共享 token。没有写入权限时使用下方 Fork 流程。实际约定见 [repository-governance.md](docs/repository-governance.md)。
 
 ```sh
 git clone https://github.com/JeffIeong/viscon-learning-lens.git
@@ -26,6 +26,20 @@ npm run dev
 git fetch origin --prune
 git switch -c feat/domain-tooltip origin/main
 ```
+
+没有正式仓库写入权限时，先在 GitHub Fork 到自己的账号，再 clone 个人 Fork。将 `YOUR_ACCOUNT` 替换为自己的账号：
+
+```sh
+git clone https://github.com/YOUR_ACCOUNT/viscon-learning-lens.git
+cd viscon-learning-lens
+git remote add upstream https://github.com/JeffIeong/viscon-learning-lens.git
+git fetch upstream
+git switch -c feat/domain-tooltip upstream/main
+npm ci
+npm run setup:hooks
+```
+
+此时 `origin` 指向个人 Fork，`upstream` 指向正式仓库。向 `origin` 推送任务分支，PR 的 base 选 **JeffIeong/viscon-learning-lens:main**，不要把个人 Fork 的 `main` 当成提交目标。
 
 如果已有当前任务的未提交改动，先确认归属并保留到任务分支；不要用 reset、clean 或覆盖文件来“清理”。优先继续已有的合适分支，不重复创建。多人/多 Agent 不共用一个开发分支，尽量明确文件负责范围。
 
@@ -51,13 +65,15 @@ git fetch origin
 git merge origin/main
 ```
 
+Fork 场景改用 `git fetch upstream` 和 `git merge upstream/main`。
+
 处理冲突时保留双方意图并重新检查；有接口冲突则找负责同学协调。不要 rebase 已共享分支或 force push。不要擅自丢弃其他人的未提交改动、stash 或未合并分支。
 
 ## 审查与合并
 
-合并前完成 diff 审查并处理 review 意见；常规双人协作由另一位同学审核。确认当前 PR 提交的 `frontend`、`repository-policy` 两项 CI 成功，并满足 GitHub 实际配置的审核、对话解决和分支保护要求。不要用旧提交的成功检查替代最新提交验证。
+合并审批人只有 **@JeffIeong 本人**，不要求另一位同学批准或双方相互审批。贡献者完成自查、处理意见后交由负责人审阅。当前 PR 提交仍须通过 `frontend`、`repository-policy` 两项 CI，并满足对话解决和分支保护要求。不要用旧提交的成功检查替代最新提交验证。
 
-维护者本人审核后使用 **Squash and merge** 合并。Agent 默认只创建/更新 PR，不执行 merge 或开启 auto-merge；“实现功能”“整理仓库”“完成交付”不代表获得合并授权。只有维护者后续针对具体 PR 明确改变约定才可代为合并，并仍须满足所有实际保护条件。不得伪造 GitHub approving review 或冒充其他账号。
+**@JeffIeong 本人审批后亲自点击 Squash and merge。** Agent 只创建/更新 PR，不执行 merge 或开启 auto-merge；“实现功能”“整理仓库”“完成交付”不代表获得合并授权。即使 Agent 使用负责人的凭证，也不能代替本人审批/合并。不得伪造 GitHub approving review 或冒充其他账号。
 
 禁止直推 `main`、`--no-verify`、禁用 hooks、关闭失败检查、管理员 bypass、force push 或临时削弱保护。服务器保护是否可用及已启用哪些条件，以 [治理状态记录](docs/repository-governance.md) 为准；文档和本地 hooks 本身不能替代服务器保护。
 
