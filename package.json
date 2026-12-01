@@ -1,0 +1,48 @@
+{
+  "name": "viscon-learning-lens",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "setup:hooks": "node scripts/setup-hooks.mjs",
+    "check:repo": "node scripts/check-repository.mjs && node --test tests/git-policy.test.mjs",
+    "data:sync": "node scripts/sync-data.mjs",
+    "predev": "npm run data:sync",
+    "dev": "vite --host 127.0.0.1 --port 8741 --strictPort",
+    "typecheck": "vue-tsc --noEmit",
+    "prebuild": "npm run data:sync",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 8741 --strictPort",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "lint": "eslint frontend/src tests scripts vite.config.ts playwright.config.ts",
+    "format": "prettier --write frontend/src frontend/index.html tests scripts vite.config.ts playwright.config.ts",
+    "format:check": "prettier --check frontend/src frontend/index.html tests scripts vite.config.ts playwright.config.ts",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "dependencies": {
+    "d3": "^7.9.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.56.1",
+    "@types/d3": "^7.4.3",
+    "@types/node": "^22.19.0",
+    "@vitejs/plugin-vue": "^6.1.0",
+    "eslint": "^9.39.1",
+    "eslint-plugin-vue": "^10.5.1",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.1.4"
+  }
+}

@@ -17,7 +17,7 @@ SOURCE_FIELDS = ["order_id", "student_class_id", "user_id", "problem_id", "corre
 
 def build(source, demo, target):
     records, names = {}, {}
-    with (ROOT / "skill-catalog.json").open(encoding="utf-8") as stream:
+    with (ROOT / "data" / "skill-catalog.json").open(encoding="utf-8") as stream:
         known_names = {int(tag["skillId"]): tag["name"] for tag in json.load(stream)
                        if tag["skillId"] and tag["name"]}
     with source.open(encoding="utf-8-sig", errors="surrogateescape", newline="") as stream:
@@ -70,4 +70,4 @@ if __name__ == "__main__":
     parser.add_argument("--source", type=Path, default=ROOT / "skill_builder_data.csv")
     parser.add_argument("--demo", action="store_true", help="Export the five classroom case study")
     args = parser.parse_args()
-    build(args.source, args.demo, ROOT / "web" / "data" / ("demo.json" if args.demo else "full.json"))
+    build(args.source, args.demo, ROOT / "data" / ("demo.json" if args.demo else "full.json"))
