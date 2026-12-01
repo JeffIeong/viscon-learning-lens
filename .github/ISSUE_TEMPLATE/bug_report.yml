@@ -1,0 +1,20 @@
+name: 缺陷报告
+description: 报告数据或图表行为与预期不一致
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 写明数据范围/版本、题号、班级筛选和操作步骤。不要上传原始全量数据或凭证。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 预期与实际行为
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截图、浏览器版本或错误信息

@@ -1,0 +1,22 @@
+name: 分析功能
+description: 对齐要支持的判断、数据、图表和验收条件
+body:
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 用户要完成什么判断？
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: 使用的数据、图表与交互
+      description: 说明统计口径、组件/接口影响及负责范围。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 可核查的验收条件
+    validations:
+      required: true

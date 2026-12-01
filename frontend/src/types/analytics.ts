@@ -1,0 +1,84 @@
+export type DataScope = 'demo' | 'full';
+export type RawRow = [number, number, number, number, number, number, number, number, number[]];
+export interface RawDataset {
+  schema: number;
+  scope: DataScope;
+  columns: string[];
+  skillNames: Record<string, string>;
+  version: string;
+  rows: RawRow[];
+}
+export interface DomainDefinition {
+  id: string;
+  label: string;
+  description: string;
+  skillIds: readonly number[];
+  custom: boolean;
+}
+export interface Encounter {
+  order: number;
+  classId: number;
+  studentId: number;
+  problemId: number;
+  correct: number;
+  action: number;
+  hints: number;
+  attempts: number;
+  skillIds: number[];
+  domainIds: string[];
+}
+export interface ClassStats {
+  classId: number;
+  total: number;
+  correct: number;
+  wrong: number;
+  wrongRate: number | null;
+  studentIds: number[];
+  errorStudentIds: number[];
+}
+export interface QuestionStats {
+  problemId: number;
+  domainIds: string[];
+  skillIds: number[];
+  studentCount: number;
+  correctCount: number;
+  errorCount: number;
+  accuracy: number;
+  errorRate: number;
+  firstWrongCount: number;
+  helpFirstCount: number;
+  studentIds: number[];
+  errorStudentIds: number[];
+  classes: ClassStats[];
+}
+export interface DomainRow extends DomainDefinition {
+  questions: QuestionStats[];
+  encounters: number;
+  studentCount: number;
+  accuracy: number | null;
+}
+export interface DomainScore {
+  total: number;
+  correct: number;
+  accuracy: number | null;
+}
+export interface StudentProfile {
+  studentId: number;
+  classIds: number[];
+  total: number;
+  correct: number;
+  accuracy: number | null;
+  scores: Record<string, DomainScore>;
+}
+export interface AnalysisResult {
+  encounters: Encounter[];
+  questions: QuestionStats[];
+  domains: DomainRow[];
+  students: StudentProfile[];
+  classIds: number[];
+  totalStudents: number;
+  totalCorrect: number;
+  totalEncounters: number;
+}
+export type QuestionSort = 'error' | 'students' | 'id';
+export type BrushRanges = Record<string, [number, number]>;
