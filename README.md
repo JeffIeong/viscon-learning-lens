@@ -4,7 +4,7 @@
 
 ## 加入项目与启动
 
-需要 Node.js **22.12+**（建议 22 LTS）、npm 10+ 和 Git。私有仓库需要维护者邀请你的 GitHub 账号，并由你接受邀请；分享链接本身不授予访问权限，也不应共享账号或 token。实际访问与分支保护状态见 [仓库治理状态](docs/repository-governance.md)。
+需要 Node.js **22.12+**（建议 22 LTS）、npm 10+ 和 Git。本仓库已公开，任何人都可浏览和 clone，无需邀请。公开不等于拥有写入或合并权限；没有写入权限的贡献者使用 Fork → 任务分支 → PR。每人使用自己的账号，不共享 token。实际约定见 [仓库治理状态](docs/repository-governance.md)。
 
 开始协作前，让你的 Agent 阅读根目录 [AGENTS.md](AGENTS.md)，并按 [CONTRIBUTING.md](CONTRIBUTING.md) 执行分支、检查、PR 和合并流程。
 
@@ -114,7 +114,7 @@ rows: [order, classId, student, problem, correct, action, hints, attempts, skill
 
 两人可分别负责 **A 数据/分类/测试；B D3 组件/联动/浏览器验证**。修改共享类型、领域映射或统计口径时，先说明影响并协调调用方，避免各自维护一份接口。
 
-每项任务使用独立的 `feat/`、`fix/`、`docs/` 或其他约定前缀分支，完成后开 PR 指向 `main`。先审查 diff、完成当前提交的检查与实际要求的审核，再由获授权的维护者 squash merge。不要直接向 `main` 提交或推送，不使用 force push 或绕过保护。
+每项任务使用独立的 `feat/`、`fix/`、`docs/` 或其他约定前缀分支，完成后开 PR 指向 `main`。**仅由仓库负责人 @JeffIeong 本人审批并执行 Squash and merge，不要求另一位同学批准。** Agent 只创建/更新 PR，不合并或开启 auto-merge。当前提交仍须通过 CI；不要直接向 `main` 提交或推送，不使用 force push 或绕过保护。
 
 - [AGENTS.md](AGENTS.md)：Agent 必须遵守的 Git、数据与修改边界。
 - [CONTRIBUTING.md](CONTRIBUTING.md)：环境安装、任务分工、提交、PR 与合并步骤。
