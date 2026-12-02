@@ -1,22 +1,47 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { axisBottom, axisLeft, format, max, scaleBand, scaleLinear, select } from 'd3';
-import type { ClassStats } from '../types/analytics';
+import type { ClassStats, FirstActionGroup } from '../types/analytics';
 
 const props = defineProps<{
   classes: ClassStats[];
   selectedClassId: number | null;
+  selectedAction?: FirstActionGroup | null;
   problemId: number | null;
 }>();
-const emit = defineEmits<{ select: [classId: number | null] }>();
+const emit = defineEmits<{ select: [classId: number | null, action: FirstActionGroup | null] }>();
+const selectedClass = computed(() =>
+  props.classes.find((row) => row.classId === props.selectedClassId),
+);
 const host = ref<HTMLDivElement>();
 const svg = ref<SVGSVGElement>();
 const mode = ref<'count' | 'rate'>('count');
 const width = ref(420);
-const sorted = computed(() =>
-  [...props.classes].sort((a, b) => b.wrong - a.wrong || a.classId - b.classId),
-);
+const sorted = computed(() => {
+  const byRate = mode.value === 'rate';
+  return [...props.classes].sort((a, b) => {
+    const difference = byRate
+      ? (b.wrongRate ?? -1) - (a.wrongRate ?? -1) || b.total - a.total
+      : b.wrong - a.wrong;
+    return difference || a.classId - b.classId;
+  });
+});
 let observer: ResizeObserver | undefined;
+
+function selectClass(classId: number) {
+  const clear = classId === props.selectedClassId && !props.selectedAction;
+  emit('select', clear ? null : classId, null);
+}
+function selectAction(classId: number, action: FirstActionGroup) {
+  emit('select', classId, props.selectedAction === action ? null : action);
+}
+
+function updateSelection() {
+  if (!svg.value) return;
+  select(svg.value)
+    .selectAll<SVGGElement, ClassStats>('g.class-bar')
+    .attr('aria-pressed', (d) => d.classId === props.selectedClassId);
+}
 
 function draw() {
   if (!svg.value) return;
@@ -66,6 +91,7 @@ function draw() {
     .selectAll<SVGGElement, ClassStats>('g')
     .data(rows)
     .join('g')
+    .attr('class', 'class-bar')
     .attr('data-testid', 'class-bar')
     .attr('data-class-id', (d) => d.classId)
     .attr('data-wrong', (d) => d.wrong)
@@ -73,27 +99,27 @@ function draw() {
     .attr('transform', (d) => `translate(0,${y(d.classId)})`)
     .attr('role', 'button')
     .attr('tabindex', 0)
-    .attr('aria-pressed', (d) => d.classId === props.selectedClassId)
-    .attr(
-      'aria-label',
-      (d) => `班 ${d.classId}，错误 ${d.wrong} 人，答题 ${d.total} 人。点击查看这些学生。`,
+    .attr('aria-label', (d) =>
+      d.wrongRate === null
+        ? `班 ${d.classId}，未作答`
+        : `班 ${d.classId}，${d.wrong} 人未独立首答正确，${d.total} 人作答，比例 ${format('.1%')(d.wrongRate)}`,
     )
     .style('cursor', 'pointer')
-    .on('click', (_, d) => emit('select', d.classId === props.selectedClassId ? null : d.classId))
+    .on('click', (_, d) => selectClass(d.classId))
     .on('keydown', (event: KeyboardEvent, d) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        emit('select', d.classId === props.selectedClassId ? null : d.classId);
+        selectClass(d.classId);
       }
     });
   groups
     .append('rect')
+    .attr('class', 'class-bar-highlight')
     .attr('x', 1)
     .attr('y', -5)
     .attr('width', chartWidth - 2)
     .attr('height', y.bandwidth() + 10)
-    .attr('fill', (d) => (d.classId === props.selectedClassId ? '#fff0eb' : 'transparent'))
-    .attr('stroke', (d) => (d.classId === props.selectedClassId ? '#ba372b' : 'none'));
+    .attr('fill', 'transparent');
   groups
     .append('rect')
     .attr('x', left)
@@ -124,10 +150,12 @@ function draw() {
     .append('title')
     .text(
       (d) =>
-        `班 ${d.classId}\n错误 ${d.wrong} / 答题 ${d.total} 人\n正确 ${d.correct} 人\n${d.wrongRate === null ? '无作答记录' : `错误率 ${format('.1%')(d.wrongRate)}`}`,
+        `班 ${d.classId}\n未独立首答正确 ${d.wrong} / 答题 ${d.total} 人\n首答正确 ${d.correct} 人\n${d.wrongRate === null ? '无作答记录' : `未独立首答正确比例 ${format('.1%')(d.wrongRate)}`}`,
     );
+  updateSelection();
 }
-watch([() => props.classes, () => props.selectedClassId, mode, width], draw, { flush: 'post' });
+watch([sorted, width], draw, { flush: 'post' });
+watch(() => props.selectedClassId, updateSelection, { flush: 'post' });
 onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
     width.value = entry.contentRect.width;
@@ -141,7 +169,14 @@ onBeforeUnmount(() => observer?.disconnect());
 <template>
   <div ref="host" class="class-chart" data-testid="class-error-chart">
     <div class="chart-mini-toolbar">
-      <span><i class="legend-dot error" />错误人数 <i class="legend-dot total" />答题人数</span>
+      <div class="chart-key">
+        <span
+          ><i class="legend-dot error" />未独立首答正确{{ mode === 'rate' ? '比例' : '人数' }}</span
+        >
+        <span
+          ><i class="legend-dot total" />{{ mode === 'rate' ? '作答者为分母' : '答题人数' }}</span
+        >
+      </div>
       <label
         >显示
         <select v-model="mode" aria-label="班级柱状图指标">
@@ -150,14 +185,39 @@ onBeforeUnmount(() => observer?.disconnect());
         </select></label
       >
     </div>
-    <div v-if="problemId === null" class="empty-state">点选上方题目，查看错误学生的班级分布。</div>
+    <div v-if="problemId === null" class="empty-state">点选上方题目，查看各班作答情况。</div>
     <div v-else class="bar-scroll">
-      <svg ref="svg" aria-label="所选题目的错误人数与答题总人数，按班级排列" />
+      <svg ref="svg" aria-label="所选题目各班的未独立首答正确统计" />
     </div>
-    <p class="chart-note">点击班级，右侧突出该班在这道题上错误的学生。灰条为该班答题总人数。</p>
-    <button v-if="selectedClassId !== null" type="button" @click="emit('select', null)">
-      取消班 {{ selectedClassId }} 高亮
-    </button>
+    <p class="chart-note">点选班级可在右侧查看相关学生。未独立首答正确包含先求助。</p>
+    <div
+      v-if="selectedClass"
+      class="class-actions"
+      role="group"
+      :aria-label="`班 ${selectedClass.classId} 的首次作答分组`"
+    >
+      <template v-if="selectedClass.total">
+        <span>班 {{ selectedClass.classId }}</span>
+        <button
+          type="button"
+          :aria-pressed="selectedAction === 'firstWrong'"
+          @click="selectAction(selectedClass.classId, 'firstWrong')"
+        >
+          先答错 {{ selectedClass.firstWrongStudentIds.length }} 人
+        </button>
+        <button
+          type="button"
+          :aria-pressed="selectedAction === 'helpFirst'"
+          @click="selectAction(selectedClass.classId, 'helpFirst')"
+        >
+          先求助 {{ selectedClass.helpFirstStudentIds.length }} 人
+        </button>
+      </template>
+      <span v-else>班 {{ selectedClass.classId }} 未作答</span>
+      <button class="button-quiet" type="button" @click="emit('select', null, null)">
+        取消班级高亮
+      </button>
+    </div>
   </div>
 </template>
 
@@ -173,22 +233,30 @@ onBeforeUnmount(() => observer?.disconnect());
   padding: 2px 0 8px;
   color: var(--muted);
 }
-.chart-mini-toolbar > span {
+.chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.chart-key > span {
   display: flex;
   align-items: center;
   gap: 5px;
+}
+.chart-mini-toolbar > label {
+  white-space: nowrap;
 }
 .legend-dot {
   width: 9px;
   height: 9px;
   display: inline-block;
+  flex: none;
 }
 .error {
   background: #bc3327;
 }
 .total {
   background: #e6e8eb;
-  margin-left: 6px;
 }
 .bar-scroll {
   max-height: 310px;
@@ -202,9 +270,31 @@ onBeforeUnmount(() => observer?.disconnect());
   color: var(--muted);
   font-size: 11px;
 }
+.class-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.class-actions button {
+  min-height: 26px;
+  padding: 2px 7px;
+}
+.class-actions button[aria-pressed='true'] {
+  border-color: #ba372b;
+  color: #932c23;
+  background: #fff0eb;
+}
 :deep(.bar-axis) {
   color: #626970;
   font-size: 11px;
+}
+:deep(.class-bar[aria-pressed='true'] > .class-bar-highlight) {
+  fill: #fff0eb;
+  stroke: #ba372b;
 }
 :deep(g[role='button']:focus) {
   outline: 2px solid var(--ink);

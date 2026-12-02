@@ -9,6 +9,7 @@ import type { DomainRow, QuestionSort, QuestionStats } from '../types/analytics'
 // https://observablehq.com/@d3/the-impact-of-vaccines
 const props = defineProps<{
   rows: DomainRow[];
+  activeDomainId: string | null;
   selectedProblemId: number | null;
   sort: QuestionSort;
   minStudents: number;
@@ -35,7 +36,7 @@ interface LayoutRow {
 }
 
 const ROW_HEIGHT = 32;
-const CELL_HEIGHT = 25;
+const CELL_HEIGHT = 26;
 const CELL_GAP = 0.7;
 const svgElement = ref<SVGSVGElement | null>(null);
 const legendElement = ref<SVGSVGElement | null>(null);
@@ -339,7 +340,9 @@ onBeforeUnmount(() => {
       <span class="selection-key"><i aria-hidden="true" /> 当前选题</span>
     </div>
     <div class="heatmap-axis-note">
-      题目 → 每行按{{ sortDescription }}独立排列，纵向位置不代表同题。点击方格查看班级分布。
+      题目 → 每行按{{
+        sortDescription
+      }}独立排列，纵向位置不代表同题。点题比较各班有多少人先答错、多少人先求助。
     </div>
     <div v-if="rows.length" class="heatmap-grid">
       <div class="domain-labels" aria-label="领域">
@@ -348,6 +351,7 @@ onBeforeUnmount(() => {
           :key="row.domain.id"
           type="button"
           class="domain-label"
+          :aria-pressed="row.domain.id === activeDomainId"
           :title="`${row.domain.description} 当前显示 ${row.cells.length} 题；${row.domain.studentCount} 名学生。`"
           @click="emit('domainSelect', row.domain.id)"
         >
@@ -504,6 +508,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   width: 100%;
   height: 32px;
+  min-height: 32px;
   margin: 0;
   padding: 0 9px 0 0;
   border: 0;
@@ -511,6 +516,7 @@ onBeforeUnmount(() => {
   border-radius: 0;
   color: var(--ink, #252525);
   background: none;
+  box-shadow: none;
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -521,8 +527,14 @@ onBeforeUnmount(() => {
   color: var(--muted, #686461);
   font-variant-numeric: tabular-nums;
 }
-.domain-label:hover {
-  background: #f6f2ef;
+.domain-label:not(:disabled):hover {
+  background: var(--control-hover);
+  border-bottom-color: #e9e6e3;
+}
+.domain-label[aria-pressed='true'] {
+  color: var(--control-strong);
+  background: var(--control-active);
+  box-shadow: inset 3px 0 var(--control-strong);
 }
 .domain-label:focus-visible {
   outline: 2px solid #9f302b;
@@ -614,20 +626,5 @@ onBeforeUnmount(() => {
 .heatmap-tooltip small {
   font-size: 10px;
   color: #6d635d;
-}
-@media (max-width: 600px) {
-  .heatmap-grid {
-    grid-template-columns: 118px minmax(0, 1fr);
-  }
-  .domain-label {
-    font-size: 11px;
-    padding-right: 5px;
-  }
-  .domain-label small {
-    font-size: 9px;
-  }
-  .heatmap-key {
-    gap: 5px 12px;
-  }
 }
 </style>

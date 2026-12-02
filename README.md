@@ -1,6 +1,6 @@
 # VisCon · 题目与领域分析
 
-本仓库只维护这一套 **Vue 3 + TypeScript + Vite + D3** 可视分析系统，以及它的数据导出、测试和协作文档。热力图按领域排列题目，点击后联动班级错误人数柱状图与学生领域平行坐标。所有图表直接使用 npm 安装的 D3，无 UI 组件库或后端数据库。
+本仓库只维护这一套 **Vue 3 + TypeScript + Vite + D3** 可视分析系统，以及它的数据导出、测试和协作文档。热力图按领域排列题目，点击后联动班级首答表现柱状图与学生领域平行坐标。所有图表直接使用 npm 安装的 D3，无 UI 组件库或后端数据库。
 
 ## 加入项目与启动
 
@@ -44,12 +44,15 @@ npm run preview            # 预览 dist/ 构建结果
 
 ## 图表与联动
 
+单页画布宽 1920、高 1080，按 16:9 随窗口等比缩放。上方为原版领域热力图，下方依次为班级柱状图、行为平行集合和群体领域比较。
+
 | 组件 | 行为 |
 | --- | --- |
-| 热力图 | 每格一题；颜色为固定 0–100% 错误率。宽度 `max(2, 答题人数 × px/人)`，最低 2 CSS px。各领域独立按错误率、人数或题号排列，题量大时图内横滚。 |
-| 班级柱状图 | 点击题目后，红条显示该班错误人数，灰条显示该班答题人数。可切换比例；点击班级高亮该班在该题错误的学生。 |
-| 平行坐标 | 每位学生一条折线，每个领域一条水平 0–100% 正确率轴。缺失断线，单个观测显示为点。支持多轴框选交集、清空框选、固定/中位正确率/手动排序。 |
-| 学生明细 | 点击折线或选择候选学生，核查每个领域正确题数、作答题数和正确率。框选只收窄候选学生，不改变上方题目统计分母。 |
+| 热力图 | 每格一题；颜色为固定 0–100% 错误率。宽度 `max(2, 答题人数 × px/人)`，画布内最低 2 px。各领域独立按错误率、人数或题号排列，题量大时图内横滚。 |
+| 班级首答表现柱状图 | 红条表示未独立首答正确人数，灰条表示作答人数。可切换人数或班内比例。选班后可点先答错或先求助的人数，在右图查看该组学生。 |
+| 行为平行集合 | 三列分别为首个行为、整题输入次数和下一道同知识点题的首答结果。每条完整流带对应一组学生，支持点击、Enter/Space 选择及 Escape 清除。无后续记录独立显示。 |
+| 平行坐标 | 排除当前题后计算每位学生的领域正确率。蓝色与金棕色表示固定的先答错、先求助组，显示中位数和四分位范围；不足 4 人时显示实际点。深蓝高亮路径所选学生，缺失断线，单个观测为点。支持多轴框选交集与轴排序。 |
+| 学生明细 | 在“查看学生记录”中核查候选学生，点选个人自动展开。分子、分母与右图使用相同的排除题范围。框选只收窄候选学生，不改变上方题目统计分母。 |
 
 默认：五班案例、至少 1 人作答（显示全部题目）、错误率降序、宽度 0.35 px/人。可提高人数门槛，页面显示筛选前后题数。没有隐式 top-N 截断或学生抽样。领域排序只是阅读顺序，不表达先修或相关关系。点击候选范围之外的灰色学生线仍可查看详情，并明确标注“当前筛选之外”。
 
@@ -59,6 +62,8 @@ npm run preview            # 预览 dist/ 构建结果
 - **先筛班级，再对学生 × 题目取最早记录**。跨班学生在一道题只计一次，归入保留记录的班级。改变班级范围可能改变保留的首遇记录。
 - 正确率 = `correct=1` 首遇人数 / 答题人数。「错误」使用 `correct=0`，包括先提示/分步，不能全部称作作答错误。摘要另列先答错与先求助。
 - 学生领域正确率 = 该生该领域正确首遇题数 / 首遇题数。它不是隐含知识掌握概率。
+- 选题后的右图和明细排除该题。两组参照由当前题、班级和知识点确定，选择流带或刷选轴不改变组内摘要。两组均无观测的领域收起并显示数量。
+- 行为图仅包含当前题未独立首答正确者。多知识点题通过选择框确定后续技能；下一题是当前分析范围内该生 `order` 更大、题号不同、含所选技能的最早首遇记录。未标注技能或没有后续记录保留为缺失。输入次数是整题聚合值，跨题顺序不表示用时或提示效果。
 - 多个同域技能只计一次；多领域题在相关行重复展示同一题目的总体统计，领域行不可直接相加。学生领域成绩按实际记录标签计算。
 - `null` 表示未观察，0 表示观察到 0% 正确。不同领域/班级的题目覆盖不同，不能直接解释为能力排名。
 - 六个教学领域与两个缺失分类是人工映射 `teaching-domains-v1`，不是官方领域标签。全部 123 个技能 ID 在 `frontend/src/data/domains.ts` 显式维护。
@@ -77,13 +82,15 @@ frontend/src/
   components/
     AnalysisToolbar.vue              # 数据范围与筛选
     QuestionHeatmap.vue               # D3 方格、图例、键盘导航
-    ClassErrorBarChart.vue            # D3 班级人数/比例柱状图
+    ClassErrorBarChart.vue            # 班级首答表现柱状图
+    BehaviorFlow.vue                  # 三列类别联合分布与学生路径选择
     StudentParallelCoordinates.vue   # D3 折线、轴、框选、排序
     StudentDetail.vue                # 学生分子/分母核查
   data/
     domains.ts                       # 唯一领域映射
     analytics.ts                     # 无 Vue 依赖的纯聚合函数
     analytics.test.ts                # 数据语义及真实案例测试
+    behavior.ts                      # 后续同技能题与排除目标题的群体计算
   services/dataset.ts                # JSON 加载、校验、缓存
   types/analytics.ts                 # 共享接口
   styles.css                        # 页面排版
@@ -104,8 +111,9 @@ rows: [order, classId, student, problem, correct, action, hints, attempts, skill
 | 组件 | 主要输入 | 输出事件 |
 | --- | --- | --- |
 | `QuestionHeatmap` | `rows`, `selectedProblemId`, `sort`, `minStudents`, `search`, `widthFactor` | `select(QuestionStats)`, `domainSelect(domainId)` |
-| `ClassErrorBarChart` | `classes`, `selectedClassId`, `problemId` | `select(classId \| null)` |
-| `StudentParallelCoordinates` | `students`, `domains`, `highlightedStudentIds`, `selectedStudentId` | `studentSelect(id \| null)`, `brushChange(ids \| null)`, `orderChange(domainIds)` |
+| `ClassErrorBarChart` | `classes`, `selectedClassId`, `selectedAction`, `problemId` | `select(classId, action)` |
+| `BehaviorFlow` | `result`, `selectedPathId` | `select(pathId \| null)` |
+| `StudentParallelCoordinates` | `students`, `domains`, `comparisonGroups`, `highlightedStudentIds`, `selectedStudentId` | `studentSelect(id \| null)`, `brushChange(ids \| null)`, `orderChange(domainIds)` |
 | `StudentDetail` | `student`, `domains`, `candidates` | `select(id \| null)` |
 
 高亮/刷选数组中，`null` 表示未施加限制，`[]` 表示没有人符合条件。二者不可互换。完整类型在 `frontend/src/types/analytics.ts`。
@@ -123,6 +131,8 @@ rows: [order, classId, student, problem, correct, action, hints, attempts, skill
 
 ## 来源与参考
 
+- [Parallel Sets, IEEE InfoVis 2005](https://eagereyes.org/publications/Bendix-InfoVis-2005)：行为图的类别联合频数、节点高度与完整路径带宽。
+- [QLens, IEEE VIS 2020 / TVCG 2021](https://virtual.ieeevis.org/year/2020/paper_f-vast-1234.html)：由题目到群体与个人的联动探索及固定群体比较。当前数据支持跨题首遇顺序与整题聚合属性。
 - [TransforLearn](https://github.com/lynnegaogao/TransforLearn)：参考 Vue 内使用 D3 绘制矩阵的组织方式；本项目重新实现题目分析，不导入 Transformer 数据或复制其组件。
 - [The impact of vaccines](https://observablehq.com/@d3/the-impact-of-vaccines)：参考分类行、色阶与 SVG 方格；年份列改为可变宽题目序列。
 - [Parallel coordinates](https://observablehq.com/@d3/parallel-coordinates)：参考水平数值轴，增加固定百分比尺度、框选、缺失处理和联动。

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import type { DataScope, QuestionSort } from '../types/analytics';
 
 const props = defineProps<{
@@ -20,6 +21,9 @@ const emit = defineEmits<{
   'update:widthFactor': [value: number];
   reset: [];
 }>();
+const classPicker = ref<HTMLDetailsElement | null>(null);
+const classSummary = ref<HTMLElement | null>(null);
+
 function toggleClass(id: number) {
   const next = new Set(props.selectedClasses);
   if (next.has(id)) next.delete(id);
@@ -29,6 +33,20 @@ function toggleClass(id: number) {
     [...next].sort((a, b) => a - b),
   );
 }
+
+function closeClassPicker(event: KeyboardEvent | PointerEvent) {
+  const picker = classPicker.value;
+  if (!picker?.open) return;
+  if (event instanceof PointerEvent && picker.contains(event.target as Node)) return;
+  picker.open = false;
+  if (event instanceof KeyboardEvent) {
+    event.preventDefault();
+    classSummary.value?.focus();
+  }
+}
+
+onMounted(() => document.addEventListener('pointerdown', closeClassPicker));
+onBeforeUnmount(() => document.removeEventListener('pointerdown', closeClassPicker));
 </script>
 
 <template>
@@ -45,18 +63,24 @@ function toggleClass(id: number) {
         <option value="full">全量数据</option>
       </select>
     </label>
-    <details class="class-picker">
-      <summary>班级 {{ selectedClasses.length }} / {{ classIds.length }}</summary>
+    <details ref="classPicker" class="class-picker" @keydown.esc="closeClassPicker">
+      <summary ref="classSummary">
+        班级 {{ selectedClasses.length }} / {{ classIds.length }}
+      </summary>
       <div class="class-menu">
         <div class="class-actions">
           <button
             type="button"
-            :disabled="busy"
+            :disabled="busy || selectedClasses.length === classIds.length"
             @click="emit('update:selectedClasses', [...classIds])"
           >
             全选
           </button>
-          <button type="button" :disabled="busy" @click="emit('update:selectedClasses', [])">
+          <button
+            type="button"
+            :disabled="busy || selectedClasses.length === 0"
+            @click="emit('update:selectedClasses', [])"
+          >
             清空
           </button>
         </div>
@@ -100,6 +124,7 @@ function toggleClass(id: number) {
             Math.max(1, Math.floor(Number(($event.target as HTMLInputElement).value) || 1)),
           )
         "
+        @change="($event.target as HTMLInputElement).value = String(minStudents)"
       />
     </label>
     <label
@@ -126,7 +151,9 @@ function toggleClass(id: number) {
       />
       <output>{{ widthFactor.toFixed(2) }} px/人</output>
     </label>
-    <button type="button" :disabled="busy" @click="emit('reset')">重置筛选</button>
+    <button class="button-quiet" type="button" :disabled="busy" @click="emit('reset')">
+      重置筛选
+    </button>
   </div>
 </template>
 
@@ -138,7 +165,7 @@ function toggleClass(id: number) {
   gap: 8px 14px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--line);
-  background: #fafafa;
+  background: #f7f9fa;
 }
 label {
   display: flex;
@@ -152,7 +179,7 @@ label {
   border-left: 1px solid var(--line);
 }
 .number-input {
-  width: 58px;
+  width: 64px;
 }
 .search-input {
   width: 125px;
@@ -169,11 +196,25 @@ label {
   position: relative;
 }
 summary {
-  border: 1px solid #c9ced2;
-  padding: 5px 9px;
-  background: #fff;
-  cursor: pointer;
-  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  width: 5px;
+  height: 5px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+  content: '';
+}
+.class-picker[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
 }
 .class-menu {
   position: absolute;
@@ -184,7 +225,8 @@ summary {
   padding: 10px;
   background: white;
   border: 1px solid var(--line);
-  box-shadow: 0 3px 12px #0002;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #24364720;
 }
 .class-actions {
   display: flex;
@@ -201,5 +243,10 @@ summary {
 .class-options label {
   cursor: pointer;
   color: var(--ink);
+  padding: 3px 5px;
+  border-radius: 4px;
+}
+.class-options label:hover {
+  background: var(--control-hover);
 }
 </style>
