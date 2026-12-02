@@ -149,6 +149,31 @@ describe('first encounters and linked counts', () => {
     }
   });
 
+  it('partitions each class into disjoint first-encounter outcome cohorts', () => {
+    const result = analyzeDataset(
+      dataset([
+        row(1, 10, 40, 100, 0, [], 2),
+        row(2, 10, 20, 100, 0, []),
+        row(3, 10, 50, 100, 1, []),
+        row(4, 10, 30, 100, 0, [], 1),
+        row(5, 10, 10, 100, 1, [], 1),
+        row(6, 20, 20, 100, 1, []),
+      ]),
+      [10, 20],
+    );
+    const question = result.questions[0]!;
+    expect(question).toMatchObject({ correctCount: 2, firstWrongCount: 1, helpFirstCount: 2 });
+    expect(question.classes[0]).toMatchObject({
+      classId: 10,
+      studentIds: [10, 20, 30, 40, 50],
+      errorStudentIds: [20, 30, 40],
+      correctStudentIds: [10, 50],
+      firstWrongStudentIds: [20],
+      helpFirstStudentIds: [30, 40],
+    });
+    expect(question.classes).toHaveLength(1);
+  });
+
   it('distinguishes an all-correct class from a class that did not answer', () => {
     const question = analyzeDataset(fixture, [10, 20]).questions.find(
       (item) => item.problemId === 100,
@@ -164,9 +189,14 @@ describe('first encounters and linked counts', () => {
       wrongRate: null,
       studentIds: [],
       errorStudentIds: [],
+      correctStudentIds: [],
+      firstWrongStudentIds: [],
+      helpFirstStudentIds: [],
     });
     classes[0]!.studentIds.push(999);
+    classes[0]!.firstWrongStudentIds.push(999);
     expect(question.classes[0]!.studentIds).toEqual([1]);
+    expect(question.classes[0]!.firstWrongStudentIds).toEqual([1]);
   });
 
   it('preserves an empty class selection as an empty result', () => {
@@ -216,6 +246,8 @@ describe('bundled real-data case', () => {
     expect(question.studentCount).toBe(90);
     expect(question.correctCount).toBe(34);
     expect(question.errorCount).toBe(56);
+    expect(question.firstWrongCount).toBe(34);
+    expect(question.helpFirstCount).toBe(22);
     expect(
       question.classes.map(({ classId, total, wrong }) => ({ classId, total, wrong })),
     ).toEqual([
@@ -225,5 +257,12 @@ describe('bundled real-data case', () => {
       { classId: 13241, total: 10, wrong: 7 },
       { classId: 13804, total: 13, wrong: 8 },
     ]);
+    const class12438 = question.classes.find((group) => group.classId === 12438)!;
+    expect(class12438.correctStudentIds).toHaveLength(17);
+    expect(class12438.firstWrongStudentIds).toHaveLength(14);
+    expect(class12438.helpFirstStudentIds).toHaveLength(8);
+    expect(class12438.errorStudentIds).toEqual(
+      [...class12438.firstWrongStudentIds, ...class12438.helpFirstStudentIds].sort((a, b) => a - b),
+    );
   });
 });

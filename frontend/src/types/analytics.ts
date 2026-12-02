@@ -1,3 +1,4 @@
+export type FirstActionGroup = 'firstWrong' | 'helpFirst';
 export type DataScope = 'demo' | 'full';
 export type RawRow = [number, number, number, number, number, number, number, number, number[]];
 export interface RawDataset {
@@ -35,6 +36,9 @@ export interface ClassStats {
   wrongRate: number | null;
   studentIds: number[];
   errorStudentIds: number[];
+  correctStudentIds: number[];
+  firstWrongStudentIds: number[];
+  helpFirstStudentIds: number[];
 }
 export interface QuestionStats {
   problemId: number;
@@ -82,3 +86,22 @@ export interface AnalysisResult {
 }
 export type QuestionSort = 'error' | 'students' | 'id';
 export type BrushRanges = Record<string, [number, number]>;
+
+export type AttemptBand = '0-1' | '2' | '3+';
+export type NextOutcome = 'correct' | 'firstWrong' | 'helpFirst' | 'missing';
+export interface BehaviorPath {
+  id: string;
+  source: FirstActionGroup;
+  attemptBand: AttemptBand;
+  outcome: NextOutcome;
+  studentIds: number[];
+  count: number;
+}
+export interface BehaviorFlowResult {
+  paths: BehaviorPath[];
+  skillId: number | null;
+  total: number;
+  firstWrongStudentIds: number[];
+  helpFirstStudentIds: number[];
+  observedNextCount: number;
+}

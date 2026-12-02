@@ -101,19 +101,37 @@ function toEncounter(row: RawRow): Encounter {
 }
 
 function summarizeClass(classId: number, records: Encounter[]): ClassStats {
-  const correct = records.reduce((sum, record) => sum + record.correct, 0);
-  const total = records.length;
+  const studentIds: number[] = [];
+  const errorStudentIds: number[] = [];
+  const correctStudentIds: number[] = [];
+  const firstWrongStudentIds: number[] = [];
+  const helpFirstStudentIds: number[] = [];
+  const byStudent = [...records].sort((a, b) => a.studentId - b.studentId);
+  for (const { studentId, correct, action } of byStudent) {
+    studentIds.push(studentId);
+    // An explicit correct outcome takes precedence if the action field disagrees.
+    if (correct === 1) {
+      correctStudentIds.push(studentId);
+    } else {
+      errorStudentIds.push(studentId);
+      const outcome = action === 0 ? firstWrongStudentIds : helpFirstStudentIds;
+      outcome.push(studentId);
+    }
+  }
+  const total = studentIds.length;
+  const correct = correctStudentIds.length;
+  const wrong = errorStudentIds.length;
   return {
     classId,
     total,
     correct,
-    wrong: total - correct,
-    wrongRate: total === 0 ? null : (total - correct) / total,
-    studentIds: records.map((record) => record.studentId).sort(numericAscending),
-    errorStudentIds: records
-      .filter((record) => record.correct === 0)
-      .map((record) => record.studentId)
-      .sort(numericAscending),
+    wrong,
+    wrongRate: total === 0 ? null : wrong / total,
+    studentIds,
+    errorStudentIds,
+    correctStudentIds,
+    firstWrongStudentIds,
+    helpFirstStudentIds,
   };
 }
 
@@ -194,6 +212,9 @@ export function analyzeDataset(dataset: RawDataset, selectedClassIds: number[]):
       const studentCount = question.records.length;
       const correctCount = question.records.reduce((sum, record) => sum + record.correct, 0);
       const errorCount = studentCount - correctCount;
+      const classes = [...question.classes]
+        .sort(([a], [b]) => a - b)
+        .map(([classId, records]) => summarizeClass(classId, records));
       return {
         problemId: question.problemId,
         domainIds: sortDomains(question.domains),
@@ -203,20 +224,14 @@ export function analyzeDataset(dataset: RawDataset, selectedClassIds: number[]):
         errorCount,
         accuracy: correctCount / studentCount,
         errorRate: errorCount / studentCount,
-        firstWrongCount: question.records.filter(
-          (record) => record.correct === 0 && record.action === 0,
-        ).length,
-        helpFirstCount: question.records.filter(
-          (record) => record.action === 1 || record.action === 2,
-        ).length,
+        firstWrongCount: classes.reduce((sum, group) => sum + group.firstWrongStudentIds.length, 0),
+        helpFirstCount: classes.reduce((sum, group) => sum + group.helpFirstStudentIds.length, 0),
         studentIds: question.records.map((record) => record.studentId).sort(numericAscending),
         errorStudentIds: question.records
           .filter((record) => record.correct === 0)
           .map((record) => record.studentId)
           .sort(numericAscending),
-        classes: [...question.classes]
-          .sort(([a], [b]) => a - b)
-          .map(([classId, records]) => summarizeClass(classId, records)),
+        classes,
       };
     });
 
@@ -268,7 +283,14 @@ export function classesForQuestion(question: QuestionStats, allClassIds: number[
   return [...new Set(allClassIds)].sort(numericAscending).map((classId) => {
     const stats = observed.get(classId);
     return stats
-      ? { ...stats, studentIds: [...stats.studentIds], errorStudentIds: [...stats.errorStudentIds] }
+      ? {
+          ...stats,
+          studentIds: [...stats.studentIds],
+          errorStudentIds: [...stats.errorStudentIds],
+          correctStudentIds: [...stats.correctStudentIds],
+          firstWrongStudentIds: [...stats.firstWrongStudentIds],
+          helpFirstStudentIds: [...stats.helpFirstStudentIds],
+        }
       : summarizeClass(classId, []);
   });
 }
