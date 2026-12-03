@@ -44,8 +44,8 @@ async function assertRealStages(page: Page, studentId: number, count: number) {
   const boundaries = Array.from({ length: count + 1 }, (_, index) =>
     Math.floor((index * records.length) / count),
   );
-  await expect(page.getByTestId('stage-axis')).toHaveCount(count);
-  const axes = await page.getByTestId('stage-axis').evaluateAll((items) =>
+  await expect(page.getByTestId('stage-range')).toHaveCount(count);
+  const axes = await page.getByTestId('stage-range').evaluateAll((items) =>
     items.map((item) => ({
       index: Number(item.getAttribute('data-stage-index')),
       start: Number(item.getAttribute('data-start-ordinal')),
@@ -87,7 +87,49 @@ async function assertRealStages(page: Page, studentId: number, count: number) {
   expect(points.sort(byPoint)).toEqual(expected.sort(byPoint));
 }
 
-test('student stages stay beside the group view and retain shared linking and brushes', async ({
+async function assertDomainColumns(page: Page) {
+  const columns = page.getByTestId('stage-domain-column');
+  await expect(columns).toHaveCount(DOMAIN_DEFINITIONS.length);
+  const layout = await columns.evaluateAll((items) =>
+    items.map((item) => {
+      const bounds = item.getBoundingClientRect();
+      return {
+        domain: item.getAttribute('data-domain-id'),
+        left: bounds.left,
+        right: bounds.right,
+        top: bounds.top,
+        width: bounds.width,
+        markDomains: [
+          ...item.querySelectorAll('[data-testid="stage-point"], [data-testid="stage-segment"]'),
+        ].map((mark) => mark.getAttribute('data-domain-id')),
+        ticks: [...item.querySelectorAll('[data-testid="stage-domain-y-axis"] .tick text')].map(
+          (tick) => ({ label: tick.textContent, y: tick.getBoundingClientRect().top }),
+        ),
+      };
+    }),
+  );
+  expect(layout.map((column) => column.domain)).toEqual(
+    DOMAIN_DEFINITIONS.map((domain) => domain.id),
+  );
+  for (const [index, column] of layout.entries()) {
+    expect(column.markDomains.every((domain) => domain === column.domain)).toBe(true);
+    expect(column.ticks.map((tick) => tick.label)).toEqual(['0%', '50%', '100%']);
+    expect(column.width).toBeGreaterThan(100);
+    expect(Math.abs(column.top - layout[0]!.top)).toBeLessThan(1);
+    for (const [tickIndex, tick] of column.ticks.entries()) {
+      expect(Math.abs(tick.y - layout[0]!.ticks[tickIndex]!.y)).toBeLessThan(1);
+    }
+    if (index > 0) expect(column.left).toBeGreaterThanOrEqual(layout[index - 1]!.right - 1);
+  }
+  const axes = page.getByTestId('stage-domain-y-axis');
+  await expect(axes).toHaveCount(DOMAIN_DEFINITIONS.length);
+  for (const axis of await axes.all()) {
+    await expect(axis).toHaveAttribute('data-min', '0');
+    await expect(axis).toHaveAttribute('data-max', '1');
+  }
+}
+
+test('domain columns stay beside the group view and retain shared linking and brushes', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -99,7 +141,7 @@ test('student stages stay beside the group view and retain shared linking and br
   await expect(stages).toBeVisible();
   await expect(group).toBeVisible();
   await expect(stages.locator('.stage-empty')).toBeVisible();
-  await expect(page.getByTestId('stage-axis')).toHaveCount(0);
+  await expect(page.getByTestId('stage-range')).toHaveCount(0);
   await expect(page.getByLabel('学习阶段数')).toBeDisabled();
   const brush = page.getByTestId('brush-number').locator('.overlay');
   const brushBounds = await brush.boundingBox();
@@ -124,11 +166,13 @@ test('student stages stay beside the group view and retain shared linking and br
   expect(firstEncounters(77970)).toHaveLength(139);
   expect(firstEncounters(77970).some((row) => row[3] === 61117)).toBe(true);
   await assertRealStages(page, 77970, 4);
-  await expect(page.getByTestId('stage-axis')).toHaveCount(4);
+  await assertDomainColumns(page);
+  await expect(page.getByTestId('stage-range')).toHaveCount(4);
 
   await page.getByLabel('学习阶段数').selectOption('6');
-  await expect(page.getByTestId('stage-axis')).toHaveCount(6);
+  await expect(page.getByTestId('stage-range')).toHaveCount(6);
   await assertRealStages(page, 77970, 6);
+  await assertDomainColumns(page);
   await expect(group).toBeVisible();
   await expect(page.locator('.brush-ranges')).toHaveText(brushText!);
   await expect.poll(brushMatches).toEqual(originalMatches);
@@ -172,13 +216,18 @@ test('student stages stay beside the group view and retain shared linking and br
   await inspectStudent(page, 77955);
   await assertRealStages(page, 77955, 6);
   await expect(page.getByTestId('student-heatmap-key')).toContainText('77955');
+  expect(
+    await page
+      .getByTestId('stage-domain-column')
+      .evaluateAll((items) => items.map((item) => item.getAttribute('data-domain-id'))),
+  ).toEqual(DOMAIN_DEFINITIONS.map((domain) => domain.id));
 
   await page.locator('.class-picker summary').click();
   await page.locator('.class-menu').getByRole('button', { name: '清空', exact: true }).click();
   await expect(group).toBeVisible();
   await expect(stages).toBeVisible();
   await expect(stages.locator('.stage-empty')).toBeVisible();
-  await expect(page.getByTestId('stage-axis')).toHaveCount(0);
+  await expect(page.getByTestId('stage-range')).toHaveCount(0);
   await expect(page.getByLabel('学习阶段数')).toBeDisabled();
   await expect(page.getByTestId('student-heatmap-key')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -224,7 +273,7 @@ test('stage lines encode adjacent changes, preserve missing gaps and show a sing
   await expect(page.getByTestId('selection-summary')).toContainText('2 人作答');
   await inspectStudent(page, 1);
   await expect(page.getByTestId('parallel-coordinates')).toBeVisible();
-  await expect(page.getByTestId('stage-axis')).toHaveCount(4);
+  await expect(page.getByTestId('stage-range')).toHaveCount(4);
   const numberSegments = page.locator('[data-testid="stage-segment"][data-domain-id="number"]');
   expect(
     await numberSegments.evaluateAll((items) =>
@@ -254,26 +303,51 @@ test('stage lines encode adjacent changes, preserve missing gaps and show a sing
     page.locator('[data-testid="stage-segment"][data-domain-id="geometry"]'),
   ).toHaveCount(0);
 
-  const fraction = page.locator('[data-testid="stage-domain-filter"][data-domain-id="fraction"]');
-  await fraction.focus();
-  await page.keyboard.press('Enter');
-  await expect(fraction).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('stage-point')).toHaveCount(3);
-  const last = page.locator('[data-testid="stage-point"][data-stage-index="3"]');
+  await assertDomainColumns(page);
+  const empty = page.locator('[data-testid="stage-domain-column"][data-domain-id="algebra"]');
+  await expect(empty).toHaveAttribute('data-observed', 'false');
+  await expect(empty).toContainText(/无.*记录|暂无/);
+  await expect(empty.getByTestId('stage-point')).toHaveCount(0);
+  await expect(empty.getByTestId('stage-segment')).toHaveCount(0);
+  const scroller = page.getByTestId('stage-domain-scroll');
+  expect(await scroller.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+    true,
+  );
+  await page.getByRole('button', { name: '关闭记录', exact: true }).click();
+  await scroller.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+
+  const fraction = page.locator('[data-testid="stage-domain-column"][data-domain-id="fraction"]');
+  const last = fraction.locator('[data-testid="stage-point"][data-stage-index="3"]');
   await last.focus();
   await page.keyboard.press('Enter');
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
   const detail = page.getByTestId('stage-point-detail');
   await expect(detail).toContainText('分数与比例');
   await expect(detail).toContainText(/阶段\s*4/);
   await expect(detail).toContainText(/0\s*\/\s*1/);
-  await page.getByRole('button', { name: '全部领域', exact: true }).click();
+  await expect(detail).toContainText('上一阶段无记录');
   await expect(page.getByTestId('stage-point')).toHaveCount(8);
+  // A domain without points can still be reached to inspect its explicit empty state.
+  await empty.scrollIntoViewIfNeeded();
+  const emptyBounds = await empty.boundingBox();
+  const scrollBounds = await scroller.boundingBox();
+  if (!emptyBounds || !scrollBounds) throw new Error('Domain columns are not laid out');
+  expect(emptyBounds.x).toBeGreaterThanOrEqual(scrollBounds.x - 1);
+  expect(emptyBounds.x + emptyBounds.width).toBeLessThanOrEqual(
+    scrollBounds.x + scrollBounds.width + 1,
+  );
   await page.getByLabel('学习阶段数').selectOption('6');
-  await expect(page.getByTestId('stage-axis')).toHaveCount(6);
+  await expect(page.getByTestId('stage-range')).toHaveCount(6);
 
   await inspectStudent(page, 2);
-  await expect(page.getByTestId('stage-axis')).toHaveCount(1);
-  await expect(page.getByTestId('stage-axis')).toHaveAttribute('data-total', '1');
+  await expect(page.getByTestId('stage-range')).toHaveCount(1);
+  await assertDomainColumns(page);
+  await expect(
+    page.locator('[data-testid="stage-domain-column"][data-domain-id="fraction"]'),
+  ).toHaveAttribute('data-observed', 'false');
+  await expect(page.getByTestId('stage-range')).toHaveAttribute('data-total', '1');
   await expect(page.getByTestId('stage-point')).toHaveCount(1);
   await expect(page.getByTestId('stage-point')).toHaveAttribute('data-accuracy', '0');
   await expect(page.getByTestId('stage-segment')).toHaveCount(0);
@@ -283,6 +357,6 @@ test('stage lines encode adjacent changes, preserve missing gaps and show a sing
   await expect(page.getByTestId('parallel-coordinates')).toBeVisible();
   await expect(page.getByTestId('student-stage-chart')).toBeVisible();
   await expect(page.locator('.stage-empty')).toBeVisible();
-  await expect(page.getByTestId('stage-axis')).toHaveCount(0);
+  await expect(page.getByTestId('stage-range')).toHaveCount(0);
   await expect(page.getByLabel('学习阶段数')).toBeDisabled();
 });

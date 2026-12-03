@@ -16,22 +16,16 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:stageCount': [value: number] }>();
 const host = ref<HTMLDivElement | null>(null);
 const svgElement = ref<SVGSVGElement | null>(null);
-const width = ref(800);
-const focusedDomainId = ref<string | null>(null);
+const width = ref(528);
+const scrollLeft = ref(0);
 const hoveredPointKey = ref<string | null>(null);
 const selectedPointKey = ref<string | null>(null);
-const height = 244;
+const columnWidth = computed(() =>
+  Math.max(176, width.value / Math.max(1, Math.floor(width.value / 176))),
+);
+const chartWidth = computed(() => props.domains.length * columnWidth.value);
+const height = 246;
 const colors = { up: '#16804a', down: '#b83a32', flat: '#7b838d' };
-const patterns = ['', '7 3', '2 3', '9 3 2 3', '4 2', '10 3', '3 3 1 3', '1 3'];
-const symbols = [
-  d3.symbolCircle,
-  d3.symbolSquare,
-  d3.symbolTriangle,
-  d3.symbolDiamond,
-  d3.symbolCross,
-  d3.symbolStar,
-  d3.symbolWye,
-];
 let observer: ResizeObserver | undefined;
 let frame = 0;
 
@@ -43,24 +37,12 @@ interface StagePoint {
 }
 interface StageSegment {
   key: string;
-  domain: DomainDefinition;
   from: StagePoint;
   to: StagePoint;
   direction: 'up' | 'down' | 'flat';
 }
-
-const observedDomains = computed(() =>
-  props.domains.filter((domain) =>
-    props.result.stages.some((stage) => stage.scores[domain.id]?.accuracy != null),
-  ),
-);
-const visibleDomains = computed(() =>
-  observedDomains.value.filter(
-    (domain) => focusedDomainId.value === null || domain.id === focusedDomainId.value,
-  ),
-);
 const points = computed<StagePoint[]>(() =>
-  visibleDomains.value.flatMap((domain) =>
+  props.domains.flatMap((domain) =>
     props.result.stages.flatMap((stage) => {
       const score = stage.scores[domain.id];
       return score?.accuracy != null
@@ -83,7 +65,7 @@ const segments = computed<StageSegment[]>(() => {
     if (!from) return [];
     const delta = to.score.accuracy - from.score.accuracy;
     const direction = Math.abs(delta) < 1e-9 ? 'flat' : delta > 0 ? 'up' : 'down';
-    return [{ key: to.key, domain: to.domain, from, to, direction }];
+    return [{ key: to.key, from, to, direction }];
   });
 });
 const activePoint = computed(
@@ -91,21 +73,14 @@ const activePoint = computed(
     points.value.find((point) => point.key === (hoveredPointKey.value ?? selectedPointKey.value)) ??
     null,
 );
+const visibleRange = computed(() => ({
+  first: Math.floor((scrollLeft.value + 0.5) / columnWidth.value) + 1,
+  last: Math.min(
+    props.domains.length,
+    Math.ceil((scrollLeft.value + width.value - 0.5) / columnWidth.value),
+  ),
+}));
 const percent = (rate: number) => `${(rate * 100).toFixed(1)}%`;
-const domainPosition = (domainId: string) =>
-  Math.max(
-    0,
-    props.domains.findIndex((domain) => domain.id === domainId),
-  );
-const pattern = (domainId: string) => patterns[domainPosition(domainId) % patterns.length];
-const symbol = (domainId: string, size = 36) =>
-  d3
-    .symbol()
-    .type(symbols[domainPosition(domainId) % symbols.length]!)
-    .size(size)() ?? '';
-const isObserved = (domainId: string) =>
-  observedDomains.value.some((domain) => domain.id === domainId);
-
 function changeDescription(point: StagePoint): string {
   if (point.stage.index === 0) return '首个阶段';
   const previous = props.result.stages[point.stage.index - 1]?.scores[point.domain.id];
@@ -114,86 +89,128 @@ function changeDescription(point: StagePoint): string {
   if (Math.abs(delta) < 1e-7) return '较上一阶段持平（0.0 个百分点）';
   return `较上一阶段${delta > 0 ? '提升' : '下降'} ${delta > 0 ? '+' : ''}${delta.toFixed(1)} 个百分点`;
 }
-
 function pointDescription(point: StagePoint): string {
   return `${point.domain.label}，阶段 ${point.stage.index + 1}，第 ${point.stage.startOrdinal}–${point.stage.endOrdinal} 题，${point.score.correct}/${point.score.total} 题首答正确，正确率 ${percent(point.score.accuracy)}；${changeDescription(point)}。`;
 }
-
-function focusDomain(domainId: string | null) {
-  focusedDomainId.value = focusedDomainId.value === domainId ? null : domainId;
-  hoveredPointKey.value = null;
-  selectedPointKey.value = null;
-}
-
 function selectPoint(point: StagePoint) {
   selectedPointKey.value = selectedPointKey.value === point.key ? null : point.key;
 }
-
+function scrollColumns(direction: number) {
+  if (!host.value) return;
+  const step = Math.max(1, Math.floor(width.value / columnWidth.value));
+  host.value.scrollLeft += direction * step * columnWidth.value;
+}
+function revealDomain(domainId: string) {
+  if (!host.value) return;
+  const left = props.domains.findIndex((domain) => domain.id === domainId) * columnWidth.value;
+  const right = left + columnWidth.value;
+  if (left < host.value.scrollLeft) host.value.scrollLeft = left;
+  else if (right > host.value.scrollLeft + host.value.clientWidth)
+    host.value.scrollLeft = right - host.value.clientWidth;
+}
 function updatePointStyles() {
   if (!svgElement.value) return;
-  const currentKey = activePoint.value?.key ?? null;
   const marks = d3.select(svgElement.value).selectAll<SVGGElement, StagePoint>('g.stage-point');
   marks.attr('aria-pressed', (point) => String(point.key === selectedPointKey.value));
   marks
-    .select<SVGPathElement>('path')
-    .attr('stroke', (point) => (point.key === currentKey ? '#1c344b' : 'white'))
-    .attr('stroke-width', (point) => (point.key === currentKey ? 1.6 : 1))
-    .attr('d', (point) => symbol(point.domain.id, point.key === currentKey ? 70 : 40));
+    .select<SVGCircleElement>('circle.mark')
+    .attr('r', (point) => (point.key === activePoint.value?.key ? 4.5 : 3))
+    .attr('stroke', (point) => (point.key === activePoint.value?.key ? '#1c344b' : 'white'))
+    .attr('stroke-width', (point) => (point.key === activePoint.value?.key ? 1.5 : 1));
 }
-
 function draw() {
   if (!svgElement.value) return;
-  const chartWidth = Math.max(320, width.value);
-  const svg = d3.select(svgElement.value).attr('width', chartWidth).attr('height', height);
-  const left = 46,
-    right = chartWidth - 42,
-    top = 26,
-    bottom = 184;
+  const svg = d3.select(svgElement.value).attr('width', chartWidth.value).attr('height', height);
+  const left = 37,
+    right = columnWidth.value - 13,
+    top = 64,
+    bottom = 208;
   const x = d3
     .scalePoint<number>()
     .domain(props.result.stages.map((stage) => stage.index))
     .range([left, right]);
   const y = d3.scaleLinear().domain([0, 1]).range([bottom, top]);
-
-  svg
-    .selectAll<SVGGElement, null>('g.stage-grid')
-    .data([null])
+  const columns = svg
+    .selectAll<SVGGElement, DomainDefinition>('g.domain-column')
+    .data(props.domains, (domain) => domain.id)
     .join('g')
-    .attr('class', 'stage-grid')
-    .attr('pointer-events', 'none')
-    .selectAll<SVGLineElement, number>('line')
-    .data([0, 0.5, 1])
-    .join('line')
-    .attr('x1', left)
-    .attr('x2', right)
-    .attr('y1', y)
-    .attr('y2', y)
-    .attr('stroke', '#e3e7eb')
-    .attr('stroke-width', 1);
-
-  const axes = svg
-    .selectAll<SVGGElement, null>('g.stage-axes')
-    .data([null])
-    .join('g')
-    .attr('class', 'stage-axes')
-    .attr('pointer-events', 'none')
-    .selectAll<SVGGElement, StudentStage>('g.stage-axis')
-    .data(props.result.stages, (stage) => stage.index)
-    .join('g')
-    .attr('class', 'stage-axis')
-    .attr('data-testid', 'stage-axis')
-    .attr('data-stage-index', (stage) => stage.index)
-    .attr('data-start-ordinal', (stage) => stage.startOrdinal)
-    .attr('data-end-ordinal', (stage) => stage.endOrdinal)
-    .attr('data-total', (stage) => stage.problemIds.length)
-    .attr('transform', (stage) => `translate(${x(stage.index) ?? left},0)`);
-  axes.each(function (stage) {
-    const axis = d3.select(this);
-    axis
-      .selectAll<SVGGElement, null>('g.scale')
+    .attr('class', 'domain-column')
+    .attr('data-testid', 'stage-domain-column')
+    .attr('data-domain-id', (domain) => domain.id)
+    .attr('data-observed', (domain) =>
+      String(points.value.some((point) => point.domain.id === domain.id)),
+    )
+    .attr('role', 'group')
+    .attr('aria-label', (domain) => `${domain.label}的阶段正确率`)
+    .attr('transform', (_domain, index) => `translate(${index * columnWidth.value},0)`);
+  columns.each(function (domain) {
+    const column = d3.select(this);
+    const domainPoints = points.value.filter((point) => point.domain.id === domain.id);
+    const domainSegments = segments.value.filter((segment) => segment.to.domain.id === domain.id);
+    const total = d3.sum(domainPoints, (point) => point.score.total);
+    column
+      .selectAll<SVGRectElement, null>('rect.column-bounds')
+      .data([null])
+      .join('rect')
+      .attr('class', 'column-bounds')
+      .attr('width', columnWidth.value)
+      .attr('height', height)
+      .attr('fill', 'transparent')
+      .attr('pointer-events', 'none');
+    column
+      .selectAll<SVGLineElement, null>('line.column-rule')
+      .data([null])
+      .join('line')
+      .attr('class', 'column-rule')
+      .attr('x1', columnWidth.value - 0.5)
+      .attr('x2', columnWidth.value - 0.5)
+      .attr('y1', 4)
+      .attr('y2', height - 3)
+      .attr('stroke', '#e3e7eb');
+    column
+      .selectAll<SVGTextElement, null>('text.domain-title')
+      .data([null])
+      .join('text')
+      .attr('class', 'domain-title')
+      .attr('x', 8)
+      .attr('y', 18)
+      .attr('font-size', 11)
+      .attr('font-weight', 600)
+      .attr('fill', '#30485a')
+      .text(domain.label);
+    column
+      .selectAll<SVGTextElement, null>('text.domain-sample')
+      .data([null])
+      .join('text')
+      .attr('class', 'domain-sample')
+      .attr('x', 8)
+      .attr('y', 37)
+      .attr('font-size', 10)
+      .attr('fill', '#646c74')
+      .text(`${total} 题 · ${domainPoints.length}/${props.result.stages.length} 阶段有记录`);
+    column
+      .selectAll<SVGGElement, null>('g.grid')
       .data([null])
       .join('g')
-      .attr('class', 'scale')
+      .attr('class', 'grid')
+      .attr('pointer-events', 'none')
+      .selectAll<SVGLineElement, number>('line')
+      .data([0, 0.5, 1])
+      .join('line')
+      .attr('x1', left)
+      .attr('x2', right)
+      .attr('y1', y)
+      .attr('y2', y)
+      .attr('stroke', '#e3e7eb');
+    column
+      .selectAll<SVGGElement, null>('g.y-axis')
+      .data([null])
+      .join('g')
+      .attr('class', 'y-axis')
+      .attr('data-testid', 'stage-domain-y-axis')
+      .attr('data-min', 0)
+      .attr('data-max', 1)
+      .attr('transform', `translate(${left},0)`)
       .call(
         d3
           .axisLeft(y)
@@ -201,162 +218,132 @@ function draw() {
           .tickFormat((value) => `${Number(value) * 100}%`)
           .tickSize(3),
       )
-      .call((g) => g.selectAll('text').attr('fill', '#66717a').attr('font-size', 10))
+      .call((g) => g.selectAll('text').attr('font-size', 9).attr('fill', '#66717a'))
       .call((g) => g.selectAll('path,line').attr('stroke', '#cbd3da'));
-    axis
-      .selectAll<SVGTextElement, null>('text.stage-label')
+    column
+      .selectAll<SVGGElement, null>('g.x-axis')
       .data([null])
+      .join('g')
+      .attr('class', 'x-axis')
+      .attr('data-testid', 'stage-domain-x-axis')
+      .attr('transform', `translate(0,${bottom})`)
+      .call(
+        d3
+          .axisBottom(x)
+          .tickFormat((value) => String(value + 1))
+          .tickSize(3),
+      )
+      .call((g) => g.selectAll('text').attr('font-size', 10).attr('fill', '#66717a'))
+      .call((g) => g.selectAll('path,line').attr('stroke', '#cbd3da'));
+    column
+      .selectAll<SVGTextElement, null>('text.empty-domain')
+      .data(domainPoints.length ? [] : [null])
       .join('text')
-      .attr('class', 'stage-label')
-      .attr('x', 0)
-      .attr('y', 208)
+      .attr('class', 'empty-domain')
+      .attr('x', (left + right) / 2)
+      .attr('y', (top + bottom) / 2)
       .attr('text-anchor', 'middle')
       .attr('font-size', 11)
-      .attr('fill', '#30485a')
-      .text(`阶段 ${stage.index + 1} · ${stage.problemIds.length} 题`);
-    axis
-      .selectAll<SVGTextElement, null>('text.ordinal-label')
+      .attr('fill', '#767e85')
+      .text('无作答记录');
+    column
+      .selectAll<SVGGElement, null>('g.segments')
       .data([null])
-      .join('text')
-      .attr('class', 'ordinal-label')
-      .attr('x', 0)
-      .attr('y', 226)
-      .attr('text-anchor', 'middle')
-      .attr('font-size', 10)
-      .attr('fill', '#646c74')
-      .text(`第 ${stage.startOrdinal}–${stage.endOrdinal} 题`);
-  });
-
-  svg
-    .selectAll<SVGGElement, null>('g.stage-segments')
-    .data([null])
-    .join('g')
-    .attr('class', 'stage-segments')
-    .attr('pointer-events', 'none')
-    .selectAll<SVGLineElement, StageSegment>('line')
-    .data(segments.value, (segment) => segment.key)
-    .join('line')
-    .attr('data-testid', 'stage-segment')
-    .attr('data-domain-id', (segment) => segment.domain.id)
-    .attr('data-from-stage', (segment) => segment.from.stage.index)
-    .attr('data-to-stage', (segment) => segment.to.stage.index)
-    .attr('data-direction', (segment) => segment.direction)
-    .attr('x1', (segment) => x(segment.from.stage.index) ?? left)
-    .attr('x2', (segment) => x(segment.to.stage.index) ?? left)
-    .attr('y1', (segment) => y(segment.from.score.accuracy))
-    .attr('y2', (segment) => y(segment.to.score.accuracy))
-    .attr('stroke', (segment) => colors[segment.direction])
-    .attr('stroke-dasharray', (segment) => pattern(segment.domain.id))
-    .attr('stroke-width', focusedDomainId.value ? 2.4 : 1.7)
-    .attr('stroke-opacity', focusedDomainId.value ? 1 : 0.8);
-
-  const marks = svg
-    .selectAll<SVGGElement, null>('g.stage-points')
-    .data([null])
-    .join('g')
-    .attr('class', 'stage-points')
-    .selectAll<SVGGElement, StagePoint>('g.stage-point')
-    .data(points.value, (point) => point.key)
-    .join('g')
-    .attr('class', 'stage-point')
-    .attr('data-testid', 'stage-point')
-    .attr('data-domain-id', (point) => point.domain.id)
-    .attr('data-stage-index', (point) => point.stage.index)
-    .attr('data-total', (point) => point.score.total)
-    .attr('data-correct', (point) => point.score.correct)
-    .attr('data-accuracy', (point) => point.score.accuracy)
-    .attr(
-      'transform',
-      (point) => `translate(${x(point.stage.index) ?? left},${y(point.score.accuracy)})`,
-    )
-    .attr('role', 'button')
-    .attr('tabindex', 0)
-    .attr('aria-label', pointDescription)
-    .style('cursor', 'pointer')
-    .on('pointerenter pointermove', (_event, point) => {
-      hoveredPointKey.value = point.key;
-    })
-    .on('pointerleave', () => {
-      hoveredPointKey.value = null;
-    })
-    .on('focus', (_event, point) => {
-      hoveredPointKey.value = point.key;
-    })
-    .on('blur', () => {
-      hoveredPointKey.value = null;
-    })
-    .on('click', (_event, point) => selectPoint(point))
-    .on('keydown', (event: KeyboardEvent, point) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        selectPoint(point);
-      } else if (event.key === 'Escape') {
-        selectedPointKey.value = null;
+      .join('g')
+      .attr('class', 'segments')
+      .attr('pointer-events', 'none')
+      .selectAll<SVGLineElement, StageSegment>('line')
+      .data(domainSegments, (segment) => segment.key)
+      .join('line')
+      .attr('data-testid', 'stage-segment')
+      .attr('data-domain-id', domain.id)
+      .attr('data-from-stage', (segment) => segment.from.stage.index)
+      .attr('data-to-stage', (segment) => segment.to.stage.index)
+      .attr('data-direction', (segment) => segment.direction)
+      .attr('x1', (segment) => x(segment.from.stage.index)!)
+      .attr('x2', (segment) => x(segment.to.stage.index)!)
+      .attr('y1', (segment) => y(segment.from.score.accuracy))
+      .attr('y2', (segment) => y(segment.to.score.accuracy))
+      .attr('stroke', (segment) => colors[segment.direction])
+      .attr('stroke-width', 2);
+    const marks = column
+      .selectAll<SVGGElement, null>('g.points')
+      .data([null])
+      .join('g')
+      .attr('class', 'points')
+      .selectAll<SVGGElement, StagePoint>('g.stage-point')
+      .data(domainPoints, (point) => point.key)
+      .join('g')
+      .attr('class', 'stage-point')
+      .attr('data-testid', 'stage-point')
+      .attr('data-domain-id', domain.id)
+      .attr('data-stage-index', (point) => point.stage.index)
+      .attr('data-total', (point) => point.score.total)
+      .attr('data-correct', (point) => point.score.correct)
+      .attr('data-accuracy', (point) => point.score.accuracy)
+      .attr(
+        'transform',
+        (point) => `translate(${x(point.stage.index)!},${y(point.score.accuracy)})`,
+      )
+      .attr('role', 'button')
+      .attr('tabindex', 0)
+      .attr('aria-label', pointDescription)
+      .style('cursor', 'pointer')
+      .on('pointerenter pointermove', (_event, point) => {
+        hoveredPointKey.value = point.key;
+      })
+      .on('pointerleave', () => {
         hoveredPointKey.value = null;
-      }
-    });
-  marks
-    .selectAll<SVGCircleElement, StagePoint>('circle.hit-area')
-    .data((point) => [point])
-    .join('circle')
-    .attr('class', 'hit-area')
-    .attr('r', 8)
-    .attr('fill', 'transparent');
-  marks
-    .selectAll<SVGPathElement, StagePoint>('path')
-    .data((point) => [point])
-    .join('path')
-    .attr('fill', '#4c6477')
-    .attr('pointer-events', 'none');
-  marks
-    .selectAll<SVGTitleElement, StagePoint>('title')
-    .data((point) => [point])
-    .join('title')
-    .text(pointDescription);
-
-  svg
-    .selectAll<SVGGElement, null>('g.stage-values')
-    .data([null])
-    .join('g')
-    .attr('class', 'stage-values')
-    .attr('pointer-events', 'none')
-    .selectAll<SVGTextElement, StagePoint>('text')
-    .data(focusedDomainId.value ? points.value : [], (point) => point.key)
-    .join('text')
-    .attr('x', (point) => x(point.stage.index) ?? left)
-    .attr('y', (point) => y(point.score.accuracy) - 10)
-    .attr('text-anchor', (point) =>
-      point.stage.index === 0
-        ? 'start'
-        : point.stage.index === props.result.stages.length - 1
-          ? 'end'
-          : 'middle',
-    )
-    .attr('font-size', 10)
-    .attr('fill', '#30485a')
-    .text(
-      (point) => `${percent(point.score.accuracy)} · ${point.score.correct}/${point.score.total}`,
-    );
+      })
+      .on('focus', (_event, point) => {
+        hoveredPointKey.value = point.key;
+        revealDomain(point.domain.id);
+      })
+      .on('blur', () => {
+        hoveredPointKey.value = null;
+      })
+      .on('click', (_event, point) => selectPoint(point))
+      .on('keydown', (event: KeyboardEvent, point) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectPoint(point);
+        } else if (event.key === 'Escape') {
+          selectedPointKey.value = null;
+          hoveredPointKey.value = null;
+        }
+      });
+    marks
+      .selectAll<SVGCircleElement, StagePoint>('circle.hit-area')
+      .data((point) => [point])
+      .join('circle')
+      .attr('class', 'hit-area')
+      .attr('r', 9)
+      .attr('fill', 'transparent');
+    marks
+      .selectAll<SVGCircleElement, StagePoint>('circle.mark')
+      .data((point) => [point])
+      .join('circle')
+      .attr('class', 'mark')
+      .attr('fill', '#4c6477')
+      .attr('pointer-events', 'none');
+    marks
+      .selectAll<SVGTitleElement, StagePoint>('title')
+      .data((point) => [point])
+      .join('title')
+      .text(pointDescription);
+  });
   updatePointStyles();
 }
-
 function scheduleDraw() {
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(draw);
 }
 watch([() => props.result, () => props.domains], () => {
-  if (focusedDomainId.value && !isObserved(focusedDomainId.value)) focusedDomainId.value = null;
   hoveredPointKey.value = null;
   selectedPointKey.value = null;
   void nextTick(scheduleDraw);
 });
-watch(
-  () => props.result.studentId,
-  () => {
-    focusedDomainId.value = null;
-  },
-);
-watch([focusedDomainId, width], scheduleDraw);
+watch(width, scheduleDraw);
 watch([activePoint, selectedPointKey], updatePointStyles);
 onMounted(() => {
   observer = new ResizeObserver((entries) => {
@@ -397,46 +384,45 @@ onBeforeUnmount(() => {
         ><span><i class="flat" />持平</span>
       </div>
     </div>
-    <div v-if="result.stages.length" class="stage-domains" aria-label="选择要追踪的领域">
-      <button
-        type="button"
-        class="button-quiet"
-        :aria-pressed="focusedDomainId === null"
-        @click="focusDomain(null)"
-      >
-        全部领域
-      </button>
-      <button
-        v-for="domain in domains"
-        :key="domain.id"
-        type="button"
-        class="button-quiet"
-        data-testid="stage-domain-filter"
-        :data-domain-id="domain.id"
-        :aria-pressed="focusedDomainId === domain.id"
-        :disabled="!isObserved(domain.id)"
-        @click="focusDomain(domain.id)"
-      >
-        <svg width="28" height="12" aria-hidden="true">
-          <line
-            x1="0"
-            x2="28"
-            y1="6"
-            y2="6"
-            stroke="currentColor"
-            :stroke-dasharray="pattern(domain.id)"
-          />
-          <path :d="symbol(domain.id, 24)" transform="translate(14,6)" fill="currentColor" /></svg
-        >{{ domain.label }}
-      </button>
+    <div v-if="result.stages.length" class="column-navigation">
+      <span>每列一个领域 · 横轴阶段 · 纵轴正确率</span>
+      <div>
+        <button
+          type="button"
+          class="button-quiet"
+          aria-label="查看前一组领域"
+          :disabled="scrollLeft < 1"
+          @click="scrollColumns(-1)"
+        >
+          ←
+        </button>
+        <span>{{ visibleRange.first }}–{{ visibleRange.last }} / {{ domains.length }} 领域</span>
+        <button
+          type="button"
+          class="button-quiet"
+          aria-label="查看后一组领域"
+          :disabled="scrollLeft + width >= chartWidth - 1"
+          @click="scrollColumns(1)"
+        >
+          →
+        </button>
+      </div>
     </div>
-    <div ref="host" class="stage-chart-host">
+    <div
+      ref="host"
+      class="stage-chart-host"
+      data-testid="stage-domain-scroll"
+      role="region"
+      aria-label="领域折线图，可左右滚动"
+      :tabindex="result.stages.length ? 0 : -1"
+      @scroll="scrollLeft = ($event.target as HTMLDivElement).scrollLeft"
+    >
       <svg
         v-if="result.stages.length"
         ref="svgElement"
         class="stage-svg"
         role="group"
-        aria-label="学生阶段正确率：每根竖轴是一个阶段，每条线是一个领域，刻度为零到百分之一百。"
+        aria-label="学生阶段正确率：每列一个领域，每列横轴为学习阶段，纵轴统一为零到百分之一百。"
       />
       <p v-else class="stage-empty">
         {{
@@ -445,6 +431,19 @@ onBeforeUnmount(() => {
             : '当前班级范围内没有该生的作答记录。'
         }}
       </p>
+    </div>
+    <div v-if="result.stages.length" class="stage-ranges" aria-label="所有领域共用的阶段范围">
+      <span
+        v-for="stage in result.stages"
+        :key="stage.index"
+        data-testid="stage-range"
+        :data-stage-index="stage.index"
+        :data-start-ordinal="stage.startOrdinal"
+        :data-end-ordinal="stage.endOrdinal"
+        :data-total="stage.problemIds.length"
+      >
+        阶段 {{ stage.index + 1 }}：第 {{ stage.startOrdinal }}–{{ stage.endOrdinal }} 题
+      </span>
     </div>
     <div
       v-if="result.stages.length"
@@ -460,7 +459,9 @@ onBeforeUnmount(() => {
         >
         <span>{{ changeDescription(activePoint) }}</span>
       </template>
-      <span v-else>每线一个领域；点击领域名称单独追踪，悬停或聚焦数据点查看分子、分母和变化。</span>
+      <span v-else
+        >悬停、点击或键盘聚焦数据点，核查正确题数、作答量与变化；左右滚动查看更多领域。</span
+      >
     </div>
     <div v-if="result.stages.length" class="stage-note">
       <span v-if="result.stages.length === 1">仅 1 道题，暂无跨阶段变化可比较。</span>
@@ -482,7 +483,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: 8px 14px;
   font-size: 11px;
   color: var(--muted);
 }
@@ -500,7 +501,7 @@ onBeforeUnmount(() => {
 }
 .change-key {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   margin-left: auto;
 }
 .change-key span {
@@ -521,49 +522,60 @@ onBeforeUnmount(() => {
 .change-key .flat {
   background: #7b838d;
 }
-.stage-domains {
+.column-navigation {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px 5px;
-  margin: 7px 0 2px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 3px;
+  font-size: 10px;
+  color: var(--muted);
 }
-.stage-domains button {
-  display: inline-flex;
+.column-navigation > div {
+  display: flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+}
+.column-navigation button {
   min-height: 25px;
-  padding: 3px 6px;
-  font-size: 10px;
-  font-weight: 500;
-}
-.stage-domains button[aria-pressed='true'] {
-  background: var(--control-active);
-  border-color: #aebbc5;
-}
-.stage-domains button:disabled {
-  background: transparent;
-  border-color: transparent;
-  opacity: 0.7;
+  min-width: 25px;
+  padding: 2px 5px;
 }
 .stage-chart-host {
   min-width: 0;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.stage-chart-host:focus-visible {
+  outline: 2px solid #416780;
+  outline-offset: 1px;
 }
 .stage-svg {
   display: block;
   max-width: none;
-  overflow: visible;
 }
 .stage-svg :deep(.stage-point:focus-visible) {
   outline: 2px solid #30485a;
   outline-offset: 3px;
 }
+.stage-ranges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px 6px;
+  padding: 6px 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted);
+}
 .stage-point-detail {
-  min-height: 36px;
+  min-height: 44px;
   display: flex;
   align-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 3px 12px;
+  gap: 3px 10px;
   font-size: 11px;
   color: var(--muted);
   border-top: 1px solid #e5e9ec;
