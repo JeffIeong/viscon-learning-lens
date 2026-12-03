@@ -105,3 +105,19 @@ export interface BehaviorFlowResult {
   helpFirstStudentIds: number[];
   observedNextCount: number;
 }
+
+export interface StudentStage {
+  index: number;
+  startOrdinal: number;
+  endOrdinal: number;
+  firstOrder: number;
+  lastOrder: number;
+  problemIds: number[];
+  scores: Record<string, DomainScore>;
+}
+export interface StudentStageResult {
+  studentId: number | null;
+  requestedStageCount: number;
+  totalEncounters: number;
+  stages: StudentStage[];
+}

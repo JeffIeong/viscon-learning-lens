@@ -5,9 +5,11 @@ import QuestionHeatmap from './components/QuestionHeatmap.vue';
 import ClassErrorBarChart from './components/ClassErrorBarChart.vue';
 import StudentParallelCoordinates from './components/StudentParallelCoordinates.vue';
 import StudentDetail from './components/StudentDetail.vue';
+import StudentStageChart from './components/StudentStageChart.vue';
 import BehaviorFlow from './components/BehaviorFlow.vue';
 import { analyzeDataset, classesForQuestion } from './data/analytics';
 import { buildBehaviorFlow, compareStudents } from './data/behavior';
+import { buildStudentStages } from './data/studentStages';
 import { DOMAIN_DEFINITIONS } from './data/domains';
 import { availableClasses, loadDataset } from './services/dataset';
 import type {
@@ -34,6 +36,7 @@ const classSelection = ref<{ id: number; action: FirstActionGroup | null } | nul
 const selectedPathId = ref<string | null>(null);
 const selectedSkillId = ref<number | null>(null);
 const inspectorOpen = ref(false);
+const stageCount = ref(4);
 function selectClass(id: number | null, action: FirstActionGroup | null = null) {
   classSelection.value = id === null ? null : { id, action };
   selectedStudentId.value = null;
@@ -154,6 +157,9 @@ const studentEncounters = computed(
         .map((event) => [event.problemId, event]),
     ),
 );
+const studentStages = computed(() =>
+  buildStudentStages(analysis.value?.encounters ?? [], selectedStudentId.value, stageCount.value),
+);
 const percent = (value: number) => `${(100 * value).toFixed(1)}%`;
 
 function chooseQuestion(question: QuestionStats) {
@@ -178,6 +184,7 @@ function resetFilters() {
   minStudents.value = 1;
   search.value = '';
   widthFactor.value = 0.35;
+  stageCount.value = 4;
   activeDomain.value = null;
   classSelection.value = null;
   selectedStudentId.value = null;
@@ -439,6 +446,17 @@ onBeforeUnmount(() => frameObserver?.disconnect());
                 />
               </div>
             </details>
+          </section>
+          <section class="stage-panel" aria-labelledby="stage-title">
+            <div class="panel-heading">
+              <h2 id="stage-title">学生领域阶段变化</h2>
+              <span>每线一个领域 · 每轴一个阶段</span>
+            </div>
+            <StudentStageChart
+              v-model:stage-count="stageCount"
+              :result="studentStages"
+              :domains="DOMAIN_DEFINITIONS.slice()"
+            />
           </section>
         </div>
         <footer class="data-footnote">
