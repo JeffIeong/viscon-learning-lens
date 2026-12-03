@@ -6,7 +6,7 @@
 
 仓库已由负责人设为 **public**，可直接分享链接、浏览和 clone，无需邀请。公开不等于拥有写入或合并权限。没有正式仓库写入权限的同学使用 Fork → 任务分支 → PR；已获写入权限的同学也须走任务分支和 PR。每人使用自己的账号，不共享 token。
 
-入口文档是 README、CONTRIBUTING 和 AGENTS。新增功能用任务分支和 PR；`main` 为可运行的主线。**仅由 @JeffIeong 本人审批并执行 Squash and merge，不要求另一位同学批准。** 合并后自动删除正式仓库的任务远端分支。Agent 只交付 PR，不执行 merge 或开启 auto-merge。
+入口文档是 README、CONTRIBUTING 和 AGENTS。新增功能先在任务分支实现、自查并交给 **@JeffIeong 核对效果，等他明确通知后才提 PR**；不提前创建 Draft PR 或重新打开已关闭的 PR。`main` 为可运行的主线。**仅由 @JeffIeong 本人审批并执行 Squash and merge，不要求另一位同学批准。** 合并后自动删除正式仓库的任务远端分支。Agent 不执行 merge 或开启 auto-merge。
 
 ## 三层约束
 
@@ -31,4 +31,4 @@ GitHub 硬性 approving review 数量保持 **0**，不增加必须由其他账�
 
 `frontend` 运行格式、类型、lint、数据测试、生产构建及 Chromium 交互验证。`repository-policy` 校验分支命名、必需规范文件、禁止提交的本地/旧原型产物，并测试 Git 防误操作逻辑。CI 使用只读仓库权限，不以 `pull_request_target` 执行外来代码。
 
-维护者在更改必需检查名称前，先同步 workflow、ruleset 和文档；未报告的检查不能视作通过。贡献者从任务分支或 Fork 提出变更，Agent 完成实现、自查和 PR 后交接。@JeffIeong 本人审批并合并，其他人的建议可作参考，不作为额外批准门槛。
+维护者在更改必需检查名称前，先同步 workflow、ruleset 和文档；未报告的检查不能视作通过。贡献者从任务分支或 Fork 提出变更，Agent 完成实现、自查后先交接分支、效果和验证结果；@JeffIeong 明确通知后才提 PR，并由本人最终审批和合并。其他人的建议可作参考，不作为额外批准门槛。先核对再提 PR 是协作约定，未配置为 GitHub 服务端限制。

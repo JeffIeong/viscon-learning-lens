@@ -124,7 +124,7 @@ rows: [order, classId, student, problem, correct, action, hints, attempts, skill
 
 两人可分别负责 **A 数据/分类/测试；B D3 组件/联动/浏览器验证**。修改共享类型、领域映射或统计口径时，先说明影响并协调调用方，避免各自维护一份接口。
 
-每项任务使用独立的 `feat/`、`fix/`、`docs/` 或其他约定前缀分支，完成后开 PR 指向 `main`。**仅由仓库负责人 @JeffIeong 本人审批并执行 Squash and merge，不要求另一位同学批准。** Agent 只创建/更新 PR，不合并或开启 auto-merge。当前提交仍须通过 CI；不要直接向 `main` 提交或推送，不使用 force push 或绕过保护。
+每项任务使用独立的 `feat/`、`fix/`、`docs/` 或其他约定前缀分支。**完成后先交付分支和运行效果，让 @JeffIeong 核对；只有他明确通知后才提 PR 指向 `main`，不提前创建 Draft PR。** 仅由本人最终审批并执行 Squash and merge，不要求另一位同学批准。Agent 不合并或开启 auto-merge。当前提交仍须通过 CI；不要直接向 `main` 提交或推送，不使用 force push 或绕过保护。
 
 - [AGENTS.md](AGENTS.md)：Agent 必须遵守的 Git、数据与修改边界。
 - [CONTRIBUTING.md](CONTRIBUTING.md)：环境安装、任务分工、提交、PR 与合并步骤。
