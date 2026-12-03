@@ -144,13 +144,22 @@ const candidateStudents = computed(() => {
 const selectedStudent = computed(
   () => comparisonStudents.value.find((s) => s.studentId === selectedStudentId.value) ?? null,
 );
+// Use the same in-scope first encounters as the heatmap, including its selected
+// question. The parallel-coordinate profiles intentionally exclude that question.
+const studentEncounters = computed(
+  () =>
+    new Map(
+      (analysis.value?.encounters ?? [])
+        .filter((event) => event.studentId === selectedStudentId.value)
+        .map((event) => [event.problemId, event]),
+    ),
+);
 const percent = (value: number) => `${(100 * value).toFixed(1)}%`;
 
 function chooseQuestion(question: QuestionStats) {
   if (selectedProblemId.value === question.problemId) return;
   selectedProblemId.value = question.problemId;
   classSelection.value = null;
-  selectedStudentId.value = null;
   selectedPathId.value = null;
   brushedStudentIds.value = null;
   chartKey.value++;
@@ -224,7 +233,6 @@ watch(shownQuestions, () => {
   ) {
     selectedProblemId.value = null;
     classSelection.value = null;
-    selectedStudentId.value = null;
   }
 });
 watch(selectedQuestion, (question) => {
@@ -238,7 +246,6 @@ watch(selectedQuestion, (question) => {
 });
 watch(selectedSkillId, () => {
   selectedPathId.value = null;
-  selectedStudentId.value = null;
   brushedStudentIds.value = null;
   chartKey.value++;
 });
@@ -321,11 +328,14 @@ onBeforeUnmount(() => frameObserver?.disconnect());
             :rows="heatmapRows"
             :active-domain-id="activeDomain"
             :selected-problem-id="selectedProblemId"
+            :selected-student-id="selectedStudentId"
+            :student-encounters="studentEncounters"
             :sort="sort"
             :min-students="minStudents"
             :search="search"
             :width-factor="widthFactor"
             @select="chooseQuestion"
+            @clear-student="selectStudent(null)"
             @domain-select="activeDomain = activeDomain === $event ? null : $event"
           />
         </section>
@@ -341,13 +351,7 @@ onBeforeUnmount(() => frameObserver?.disconnect());
             ><span class="subtle"
               >先答错 {{ selectedQuestion.firstWrongCount }} · 先求助
               {{ selectedQuestion.helpFirstCount }}</span
-            ><button
-              class="button-quiet"
-              @click="
-                selectedProblemId = null;
-                selectedStudentId = null;
-              "
-            >
+            ><button class="button-quiet" @click="selectedProblemId = null">
               取消选题
             </button></template
           >

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as d3 from 'd3';
-import type { DomainRow, QuestionSort, QuestionStats } from '../types/analytics';
+import type { DomainRow, Encounter, QuestionSort, QuestionStats } from '../types/analytics';
 
 // Categorical rows and SVG cell joins follow the D3 "The impact of vaccines"
 // example. Here each row is an independently ordered list of questions, with
@@ -11,6 +11,8 @@ const props = defineProps<{
   rows: DomainRow[];
   activeDomainId: string | null;
   selectedProblemId: number | null;
+  selectedStudentId: number | null;
+  studentEncounters: ReadonlyMap<number, Encounter>;
   sort: QuestionSort;
   minStudents: number;
   search: string;
@@ -19,6 +21,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [question: QuestionStats];
   domainSelect: [domainId: string];
+  clearStudent: [];
 }>();
 
 interface Cell {
@@ -47,6 +50,7 @@ const tooltip = ref<{ cell: Cell; x: number; y: number } | null>(null);
 const number = new Intl.NumberFormat('zh-CN');
 const percent = (rate: number) => `${(rate * 100).toFixed(1)}%`;
 const color = d3.scaleSequential(d3.interpolateReds).domain([0, 1]).clamp(true);
+const studentColors = { correct: '#16804a', incorrect: '#626d78' };
 let resizeObserver: ResizeObserver | undefined;
 
 const layout = computed<LayoutRow[]>(() => {
@@ -92,9 +96,27 @@ const sortDescription = computed(
   () => ({ error: '错误率从高到低', students: '答题人数从多到少', id: '题号从小到大' })[props.sort],
 );
 
+function studentResult(problemId: number): 'correct' | 'incorrect' | 'unobserved' | null {
+  if (props.selectedStudentId === null) return null;
+  const encounter = props.studentEncounters.get(problemId);
+  return encounter ? (encounter.correct === 1 ? 'correct' : 'incorrect') : 'unobserved';
+}
+
+function studentResultDescription(problemId: number): string {
+  const encounter = props.studentEncounters.get(problemId);
+  if (!encounter) return '当前范围无记录（无框）';
+  if (encounter.correct === 1) return '首答正确（绿实线框）';
+  const action = ['先答错', '先求提示', '先求分步'][encounter.action];
+  return `未独立首答正确 · ${action}（灰虚线框）`;
+}
+
 function cellDescription(cell: Cell): string {
   const q = cell.question;
-  return `题目 ${q.problemId}，${q.studentCount} 人作答，${q.correctCount} 人首答正确，${q.errorCount} 人未独立首答正确，正确率 ${percent(q.accuracy)}。按 Enter 查看班级分布。`;
+  const student =
+    props.selectedStudentId === null
+      ? ''
+      : `学生 ${props.selectedStudentId}：${studentResultDescription(q.problemId)}。`;
+  return `题目 ${q.problemId}，${q.studentCount} 人作答，${q.correctCount} 人首答正确，${q.errorCount} 人未独立首答正确，正确率 ${percent(q.accuracy)}。${student}按 Enter 查看班级分布。`;
 }
 
 function showTooltip(event: MouseEvent | FocusEvent, cell: Cell) {
@@ -104,7 +126,10 @@ function showTooltip(event: MouseEvent | FocusEvent, cell: Cell) {
   tooltip.value = {
     cell,
     x: Math.max(8, Math.min(window.innerWidth - 316, pointerX + 14)),
-    y: Math.max(8, Math.min(window.innerHeight - 252, pointerY + 14)),
+    y: Math.max(
+      8,
+      Math.min(window.innerHeight - (props.selectedStudentId === null ? 252 : 310), pointerY + 14),
+    ),
   };
 }
 
@@ -205,6 +230,65 @@ function updateSelection() {
       cell.question.problemId === props.selectedProblemId ? 1.8 : 0.25,
     )
     .attr('aria-pressed', (cell) => String(cell.question.problemId === props.selectedProblemId));
+  // Caps sit outside the cell fill so the selected question remains identifiable
+  // when a student's result outline occupies the same perimeter.
+  d3.select(svgElement.value)
+    .selectAll<SVGGElement, LayoutRow>('g.domain-row')
+    .each(function (row) {
+      d3.select(this)
+        .selectAll<SVGPathElement, Cell>('path.question-selection-caps')
+        .data(row.cells.filter((cell) => cell.question.problemId === props.selectedProblemId))
+        .join('path')
+        .attr('class', 'question-selection-caps')
+        .attr('d', (cell) => `M${cell.x},1h${cell.width}M${cell.x},31h${cell.width}`)
+        .attr('fill', 'none')
+        .attr('stroke', '#111827')
+        .attr('stroke-width', 1.5)
+        .attr('pointer-events', 'none')
+        .attr('aria-hidden', 'true');
+    });
+}
+
+function updateStudentMarks() {
+  if (!svgElement.value) return;
+  const svg = d3.select(svgElement.value);
+  const cells = svg.selectAll<SVGRectElement, Cell>('rect.question-cell');
+  cells
+    .attr('data-student-result', (cell) => studentResult(cell.question.problemId))
+    .attr('aria-label', cellDescription);
+  cells.select<SVGTitleElement>('title').text(cellDescription);
+  svg.selectAll<SVGGElement, LayoutRow>('g.domain-row').each(function (row) {
+    d3.select(this)
+      .selectAll<SVGRectElement, Cell>('rect.student-result-outline')
+      .data(
+        props.selectedStudentId === null
+          ? []
+          : row.cells.filter((cell) => props.studentEncounters.has(cell.question.problemId)),
+        (cell) => cell.question.problemId,
+      )
+      .join('rect')
+      .attr('class', 'student-result-outline')
+      .raise()
+      .attr('data-problem-id', (cell) => cell.question.problemId)
+      .attr('data-domain-id', (cell) => cell.domainId)
+      .attr('data-result', (cell) => studentResult(cell.question.problemId))
+      .attr('x', (cell) => cell.x)
+      .attr('y', 3)
+      .attr('width', (cell) => cell.width)
+      .attr('height', CELL_HEIGHT)
+      .attr('fill', 'none')
+      .attr('stroke', (cell) =>
+        studentResult(cell.question.problemId) === 'correct'
+          ? studentColors.correct
+          : studentColors.incorrect,
+      )
+      .attr('stroke-width', 1.2)
+      .attr('stroke-dasharray', (cell) =>
+        studentResult(cell.question.problemId) === 'correct' ? null : '3 2',
+      )
+      .attr('pointer-events', 'none')
+      .attr('aria-hidden', 'true');
+  });
 }
 
 function draw() {
@@ -287,12 +371,14 @@ function draw() {
       .text((label) => label);
   });
   updateSelection();
+  updateStudentMarks();
 }
 
 watch([layout, viewportWidth], () => {
   void nextTick(draw);
 });
 watch(() => props.selectedProblemId, updateSelection);
+watch([() => props.selectedStudentId, () => props.studentEncounters], updateStudentMarks);
 watch(
   scrollElement,
   (element) => {
@@ -338,6 +424,20 @@ onBeforeUnmount(() => {
         2 px</span
       >
       <span class="selection-key"><i aria-hidden="true" /> 当前选题</span>
+      <div
+        v-if="selectedStudentId !== null"
+        class="student-key"
+        data-testid="student-heatmap-key"
+        aria-live="polite"
+      >
+        <strong>学生 {{ selectedStudentId }}</strong>
+        <span><i class="student-correct" aria-hidden="true" />绿实线 · 首答正确</span>
+        <span><i class="student-incorrect" aria-hidden="true" />灰虚线 · 未独立首答正确</span>
+        <span>无框 · 当前范围未观察</span>
+        <button type="button" class="button-quiet" @click="emit('clearStudent')">
+          清除学生标记
+        </button>
+      </div>
     </div>
     <div class="heatmap-axis-note">
       题目 → 每行按{{
@@ -391,6 +491,10 @@ onBeforeUnmount(() => {
         :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
       >
         <strong>题目 {{ tooltip.cell.question.problemId }}</strong>
+        <div v-if="selectedStudentId !== null" class="tooltip-student">
+          <b>学生 {{ selectedStudentId }}</b>
+          <span>{{ studentResultDescription(tooltip.cell.question.problemId) }}</span>
+        </div>
         <dl>
           <div>
             <dt>答题人数</dt>
@@ -484,6 +588,38 @@ onBeforeUnmount(() => {
   height: 11px;
   border: 1.8px solid #111827;
   background: #fee0d2;
+}
+.student-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-left: auto;
+  padding-bottom: 7px;
+}
+.student-key strong {
+  color: var(--ink, #252525);
+}
+.student-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.student-key i {
+  display: inline-block;
+  width: 13px;
+  height: 12px;
+  background: #fee0d2;
+}
+.student-key .student-correct {
+  border: 1.5px solid #16804a;
+}
+.student-key .student-incorrect {
+  border: 1.5px dashed #626d78;
+}
+.student-key button {
+  font-size: 11px;
 }
 .heatmap-axis-note {
   color: var(--muted, #686461);
@@ -600,6 +736,13 @@ onBeforeUnmount(() => {
 .heatmap-tooltip strong {
   display: block;
   font-size: 13px;
+  margin-bottom: 7px;
+}
+.tooltip-student {
+  display: grid;
+  gap: 3px;
+  border-bottom: 1px solid #e9e6e3;
+  padding-bottom: 7px;
   margin-bottom: 7px;
 }
 .heatmap-tooltip dl {
