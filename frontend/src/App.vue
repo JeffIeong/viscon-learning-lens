@@ -450,7 +450,7 @@ onBeforeUnmount(() => frameObserver?.disconnect());
           <section class="stage-panel" aria-labelledby="stage-title">
             <div class="panel-heading">
               <h2 id="stage-title">学生领域阶段变化</h2>
-              <span>每列一个领域 · 各自观察阶段变化</span>
+              <span>Horizon · 每行一个领域</span>
             </div>
             <StudentStageChart
               v-model:stage-count="stageCount"

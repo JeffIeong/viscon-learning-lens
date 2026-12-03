@@ -121,3 +121,19 @@ export interface StudentStageResult {
   totalEncounters: number;
   stages: StudentStage[];
 }
+
+export type HorizonMetric = 'change' | 'accuracy';
+export type HorizonStatus = 'observed' | 'baseline' | 'no-record' | 'no-previous';
+export interface StudentHorizonCell {
+  key: string;
+  domainId: string;
+  stage: StudentStage;
+  score: DomainScore;
+  previousScore: DomainScore | null;
+  value: number | null;
+  status: HorizonStatus;
+}
+export interface StudentHorizonRow {
+  domain: DomainDefinition;
+  cells: StudentHorizonCell[];
+}

@@ -39,13 +39,19 @@ async function inspectStudent(page: Page, studentId: number) {
   await expect(page.getByTestId('student-heatmap-key')).toContainText(String(studentId));
 }
 
-async function assertRealStages(page: Page, studentId: number, count: number) {
+type Metric = 'change' | 'accuracy';
+async function assertRealStages(
+  page: Page,
+  studentId: number,
+  count: number,
+  metric: Metric = 'change',
+) {
   const records = firstEncounters(studentId);
   const boundaries = Array.from({ length: count + 1 }, (_, index) =>
     Math.floor((index * records.length) / count),
   );
   await expect(page.getByTestId('stage-range')).toHaveCount(count);
-  const axes = await page.getByTestId('stage-range').evaluateAll((items) =>
+  const ranges = await page.getByTestId('stage-range').evaluateAll((items) =>
     items.map((item) => ({
       index: Number(item.getAttribute('data-stage-index')),
       start: Number(item.getAttribute('data-start-ordinal')),
@@ -53,7 +59,7 @@ async function assertRealStages(page: Page, studentId: number, count: number) {
       total: Number(item.getAttribute('data-total')),
     })),
   );
-  expect(axes).toEqual(
+  expect(ranges).toEqual(
     boundaries.slice(0, -1).map((start, index) => ({
       index,
       start: start + 1,
@@ -61,75 +67,150 @@ async function assertRealStages(page: Page, studentId: number, count: number) {
       total: boundaries[index + 1]! - start,
     })),
   );
-  expect(axes.reduce((sum, axis) => sum + axis.total, 0)).toBe(records.length);
-  const expected = boundaries.slice(0, -1).flatMap((start, index) => {
-    const block = records.slice(start, boundaries[index + 1]);
-    return DOMAIN_DEFINITIONS.flatMap((domain) => {
-      const rows = block.filter((row) => domainsForRow(row).includes(domain.id));
-      if (!rows.length) return [];
+  expect(ranges.reduce((sum, stage) => sum + stage.total, 0)).toBe(records.length);
+  const scores = DOMAIN_DEFINITIONS.flatMap((domain) =>
+    boundaries.slice(0, -1).map((start, index) => {
+      const rows = records
+        .slice(start, boundaries[index + 1])
+        .filter((row) => domainsForRow(row).includes(domain.id));
       const correct = rows.reduce((sum, row) => sum + row[4], 0);
-      return [
-        { domain: domain.id, index, total: rows.length, correct, accuracy: correct / rows.length },
-      ];
-    });
-  });
-  const points = await page.getByTestId('stage-point').evaluateAll((items) =>
-    items.map((item) => ({
-      domain: item.getAttribute('data-domain-id')!,
-      index: Number(item.getAttribute('data-stage-index')),
-      total: Number(item.getAttribute('data-total')),
-      correct: Number(item.getAttribute('data-correct')),
-      accuracy: Number(item.getAttribute('data-accuracy')),
-    })),
-  );
-  const byPoint = (a: { domain: string; index: number }, b: { domain: string; index: number }) =>
-    a.index - b.index || a.domain.localeCompare(b.domain);
-  expect(points.sort(byPoint)).toEqual(expected.sort(byPoint));
-}
-
-async function assertDomainColumns(page: Page) {
-  const columns = page.getByTestId('stage-domain-column');
-  await expect(columns).toHaveCount(DOMAIN_DEFINITIONS.length);
-  const layout = await columns.evaluateAll((items) =>
-    items.map((item) => {
-      const bounds = item.getBoundingClientRect();
       return {
-        domain: item.getAttribute('data-domain-id'),
-        left: bounds.left,
-        right: bounds.right,
-        top: bounds.top,
-        width: bounds.width,
-        markDomains: [
-          ...item.querySelectorAll('[data-testid="stage-point"], [data-testid="stage-segment"]'),
-        ].map((mark) => mark.getAttribute('data-domain-id')),
-        ticks: [...item.querySelectorAll('[data-testid="stage-domain-y-axis"] .tick text')].map(
-          (tick) => ({ label: tick.textContent, y: tick.getBoundingClientRect().top }),
-        ),
+        domain: domain.id,
+        index,
+        total: rows.length,
+        correct,
+        accuracy: rows.length ? correct / rows.length : null,
       };
     }),
   );
-  expect(layout.map((column) => column.domain)).toEqual(
-    DOMAIN_DEFINITIONS.map((domain) => domain.id),
+  const expected = scores.map((score) => {
+    const previous = scores.find(
+      (other) => other.domain === score.domain && other.index === score.index - 1,
+    );
+    const status =
+      score.accuracy === null
+        ? 'no-record'
+        : metric === 'accuracy'
+          ? 'observed'
+          : score.index === 0
+            ? 'baseline'
+            : previous?.accuracy == null
+              ? 'no-previous'
+              : 'observed';
+    const value =
+      status !== 'observed'
+        ? null
+        : metric === 'accuracy'
+          ? score.accuracy! * 100
+          : (score.accuracy! - previous!.accuracy!) * 100;
+    return { ...score, status, value };
+  });
+  await expect(page.getByTestId('horizon-cell')).toHaveCount(count * DOMAIN_DEFINITIONS.length);
+  const actual = await page.getByTestId('horizon-cell').evaluateAll((items) =>
+    items.map((item) => {
+      const accuracy = item.getAttribute('data-accuracy');
+      const value = item.getAttribute('data-value');
+      return {
+        domain: item.getAttribute('data-domain-id')!,
+        index: Number(item.getAttribute('data-stage-index')),
+        total: Number(item.getAttribute('data-total')),
+        correct: Number(item.getAttribute('data-correct')),
+        accuracy: accuracy === null ? null : Number(accuracy),
+        value: value === null ? null : Number(value),
+        status: item.getAttribute('data-status'),
+      };
+    }),
   );
-  for (const [index, column] of layout.entries()) {
-    expect(column.markDomains.every((domain) => domain === column.domain)).toBe(true);
-    expect(column.ticks.map((tick) => tick.label)).toEqual(['0%', '50%', '100%']);
-    expect(column.width).toBeGreaterThan(100);
-    expect(Math.abs(column.top - layout[0]!.top)).toBeLessThan(1);
-    for (const [tickIndex, tick] of column.ticks.entries()) {
-      expect(Math.abs(tick.y - layout[0]!.ticks[tickIndex]!.y)).toBeLessThan(1);
-    }
-    if (index > 0) expect(column.left).toBeGreaterThanOrEqual(layout[index - 1]!.right - 1);
-  }
-  const axes = page.getByTestId('stage-domain-y-axis');
-  await expect(axes).toHaveCount(DOMAIN_DEFINITIONS.length);
-  for (const axis of await axes.all()) {
-    await expect(axis).toHaveAttribute('data-min', '0');
-    await expect(axis).toHaveAttribute('data-max', '1');
+  const order = (a: { domain: string; index: number }, b: { domain: string; index: number }) =>
+    a.domain.localeCompare(b.domain) || a.index - b.index;
+  actual.sort(order);
+  expected.sort(order);
+  for (const [index, cell] of actual.entries()) {
+    const wanted = expected[index]!;
+    expect({ ...cell, accuracy: undefined, value: undefined }).toEqual({
+      ...wanted,
+      accuracy: undefined,
+      value: undefined,
+    });
+    if (wanted.accuracy === null) expect(cell.accuracy).toBeNull();
+    else expect(cell.accuracy).toBeCloseTo(wanted.accuracy, 10);
+    if (wanted.value === null) expect(cell.value).toBeNull();
+    else expect(cell.value).toBeCloseTo(wanted.value, 8);
   }
 }
 
-test('domain columns stay beside the group view and retain shared linking and brushes', async ({
+async function assertDomainRows(page: Page, count: number) {
+  const rows = page.getByTestId('horizon-row');
+  await expect(rows).toHaveCount(DOMAIN_DEFINITIONS.length);
+  const layout = await rows.evaluateAll((items) =>
+    items.map((item) => ({
+      domain: item.getAttribute('data-domain-id'),
+      cells: [...item.querySelectorAll('[data-testid="horizon-cell"]')].map((cell) => {
+        const bounds = cell.getBoundingClientRect();
+        return {
+          domain: cell.getAttribute('data-domain-id'),
+          index: Number(cell.getAttribute('data-stage-index')),
+          left: bounds.left,
+          right: bounds.right,
+          top: bounds.top,
+          bottom: bounds.bottom,
+        };
+      }),
+    })),
+  );
+  expect(layout.map((row) => row.domain)).toEqual(DOMAIN_DEFINITIONS.map((domain) => domain.id));
+  for (const [rowIndex, row] of layout.entries()) {
+    expect(row.cells).toHaveLength(count);
+    expect(row.cells.map((cell) => cell.index)).toEqual(
+      Array.from({ length: count }, (_, index) => index),
+    );
+    for (const [index, cell] of row.cells.entries()) {
+      expect(cell.domain).toBe(row.domain);
+      expect(Math.abs(cell.left - layout[0]!.cells[index]!.left)).toBeLessThan(1);
+      expect(Math.abs(cell.right - layout[0]!.cells[index]!.right)).toBeLessThan(1);
+      expect(Math.abs(cell.top - row.cells[0]!.top)).toBeLessThan(1);
+      if (index > 0) expect(cell.left).toBeGreaterThanOrEqual(row.cells[index - 1]!.right - 1);
+      if (rowIndex > 0)
+        expect(cell.top).toBeGreaterThanOrEqual(layout[rowIndex - 1]!.cells[index]!.bottom - 1);
+    }
+  }
+  const bounds = await page.getByTestId('student-stage-chart').boundingBox();
+  if (!bounds) throw new Error('Stage chart missing');
+  expect(layout[0]!.cells[0]!.left).toBeGreaterThanOrEqual(bounds.x);
+  expect(layout[0]!.cells[count - 1]!.right).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+}
+
+const cellLocator = (page: Page, domain: string, index: number) =>
+  page.locator(
+    `[data-testid="horizon-cell"][data-domain-id="${domain}"][data-stage-index="${index}"]`,
+  );
+
+// Probe the rendered SVG areas at an actual stage's center. This is independent
+// of the production band helper and checks folding rather than only attributes.
+async function filledBands(page: Page, domain: string, index: number, heightFraction: number) {
+  return cellLocator(page, domain, index).evaluate((cell, fraction) => {
+    const bounds = cell.getBoundingClientRect();
+    const screenPoint = new DOMPoint(
+      bounds.left + bounds.width / 2,
+      bounds.top + bounds.height * fraction,
+    );
+    return [
+      ...cell
+        .closest('[data-testid="horizon-row"]')!
+        .querySelectorAll<SVGPathElement>('[data-testid="horizon-layer"]'),
+    ]
+      .filter((path) => {
+        const matrix = path.getScreenCTM();
+        return matrix !== null && path.isPointInFill(screenPoint.matrixTransform(matrix.inverse()));
+      })
+      .map((path) => ({
+        sign: path.getAttribute('data-sign'),
+        band: Number(path.getAttribute('data-band-index')),
+      }));
+  }, heightFraction);
+}
+
+test('horizon rows share stage boundaries and preserve group linking and brushes', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -166,13 +247,18 @@ test('domain columns stay beside the group view and retain shared linking and br
   expect(firstEncounters(77970)).toHaveLength(139);
   expect(firstEncounters(77970).some((row) => row[3] === 61117)).toBe(true);
   await assertRealStages(page, 77970, 4);
-  await assertDomainColumns(page);
+  await assertDomainRows(page, 4);
+  await expect(page.getByLabel('阶段指标')).toHaveValue('change');
+  await page.getByLabel('阶段指标').selectOption('accuracy');
+  await assertRealStages(page, 77970, 4, 'accuracy');
+  await page.getByLabel('阶段指标').selectOption('change');
+  await assertRealStages(page, 77970, 4);
   await expect(page.getByTestId('stage-range')).toHaveCount(4);
 
   await page.getByLabel('学习阶段数').selectOption('6');
   await expect(page.getByTestId('stage-range')).toHaveCount(6);
   await assertRealStages(page, 77970, 6);
-  await assertDomainColumns(page);
+  await assertDomainRows(page, 6);
   await expect(group).toBeVisible();
   await expect(page.locator('.brush-ranges')).toHaveText(brushText!);
   await expect.poll(brushMatches).toEqual(originalMatches);
@@ -218,7 +304,7 @@ test('domain columns stay beside the group view and retain shared linking and br
   await expect(page.getByTestId('student-heatmap-key')).toContainText('77955');
   expect(
     await page
-      .getByTestId('stage-domain-column')
+      .getByTestId('horizon-row')
       .evaluateAll((items) => items.map((item) => item.getAttribute('data-domain-id'))),
   ).toEqual(DOMAIN_DEFINITIONS.map((domain) => domain.id));
 
@@ -233,7 +319,7 @@ test('domain columns stay beside the group view and retain shared linking and br
   expect(errors).toEqual([]);
 });
 
-test('stage lines encode adjacent changes, preserve missing gaps and show a single-record student', async ({
+test('horizon folds signed bands and distinguishes zero, baseline and missing stages', async ({
   page,
 }) => {
   const geometrySkill = DOMAIN_DEFINITIONS.find((domain) => domain.id === 'geometry')!.skillIds[0]!;
@@ -242,7 +328,7 @@ test('stage lines encode adjacent changes, preserve missing gaps and show a sing
       json: {
         schema: 1,
         scope: 'demo',
-        version: 'ui-student-stages',
+        version: 'ui-student-horizon',
         skillNames: { 5: 'Number Line', 47: 'Fraction Conversion' },
         columns: [
           'order',
@@ -265,92 +351,128 @@ test('stage lines encode adjacent changes, preserve missing gaps and show a sing
           [7, 101, 1, 70006, 0, 0, 0, 1, [5]],
           [8, 101, 1, 70007, 0, 0, 0, 1, [47]],
           [9, 101, 2, 61117, 0, 0, 0, 1, [5]],
+          ...Array.from({ length: 32 }, (_, index) => {
+            const stage = Math.floor(index / 8);
+            const position = index % 8;
+            const correct = stage === 1 ? position < 2 : position === 1;
+            return [
+              100 + index,
+              101,
+              3,
+              index === 0 ? 61117 : 80000 + index,
+              Number(correct),
+              0,
+              0,
+              1,
+              [5],
+            ];
+          }),
         ],
       },
     }),
   );
   await page.goto('/');
-  await expect(page.getByTestId('selection-summary')).toContainText('2 人作答');
+  await expect(page.getByTestId('selection-summary')).toContainText('3 人作答');
   await inspectStudent(page, 1);
   await expect(page.getByTestId('parallel-coordinates')).toBeVisible();
   await expect(page.getByTestId('stage-range')).toHaveCount(4);
-  const numberSegments = page.locator('[data-testid="stage-segment"][data-domain-id="number"]');
-  expect(
-    await numberSegments.evaluateAll((items) =>
-      items.map((item) => ({
-        from: item.getAttribute('data-from-stage'),
-        to: item.getAttribute('data-to-stage'),
-        direction: item.getAttribute('data-direction'),
-        color: item.getAttribute('stroke'),
-      })),
-    ),
-  ).toEqual([
-    { from: '0', to: '1', direction: 'up', color: '#16804a' },
-    { from: '1', to: '2', direction: 'down', color: '#b83a32' },
-    { from: '2', to: '3', direction: 'flat', color: '#7b838d' },
-  ]);
-  await expect(
-    page.locator('[data-testid="stage-point"][data-domain-id="number"][data-stage-index="0"]'),
-  ).toHaveAttribute('data-accuracy', '0');
-  await expect(
-    page.locator('[data-testid="stage-point"][data-domain-id="fraction"][data-stage-index="2"]'),
-  ).toHaveCount(0);
-  const fractionSegments = page.locator('[data-testid="stage-segment"][data-domain-id="fraction"]');
-  await expect(fractionSegments).toHaveCount(1);
-  await expect(fractionSegments).toHaveAttribute('data-from-stage', '0');
-  await expect(fractionSegments).toHaveAttribute('data-to-stage', '1');
-  await expect(
-    page.locator('[data-testid="stage-segment"][data-domain-id="geometry"]'),
-  ).toHaveCount(0);
-
-  await assertDomainColumns(page);
-  const empty = page.locator('[data-testid="stage-domain-column"][data-domain-id="algebra"]');
-  await expect(empty).toHaveAttribute('data-observed', 'false');
-  await expect(empty).toContainText(/无.*记录|暂无/);
-  await expect(empty.getByTestId('stage-point')).toHaveCount(0);
-  await expect(empty.getByTestId('stage-segment')).toHaveCount(0);
-  const scroller = page.getByTestId('stage-domain-scroll');
-  expect(await scroller.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
-    true,
+  await expect(page.getByLabel('阶段指标')).toHaveValue('change');
+  await assertDomainRows(page, 4);
+  const baseline = cellLocator(page, 'number', 0);
+  await expect(baseline).toHaveAttribute('data-status', 'baseline');
+  await expect(baseline).toHaveAttribute('data-accuracy', '0');
+  await expect(baseline).not.toHaveAttribute('data-value');
+  await expect(cellLocator(page, 'number', 1)).toHaveAttribute('data-value', '100');
+  await expect(cellLocator(page, 'number', 2)).toHaveAttribute('data-value', '-100');
+  await expect(cellLocator(page, 'number', 3)).toHaveAttribute('data-value', '0');
+  await expect(cellLocator(page, 'number', 3)).toHaveAttribute('data-status', 'observed');
+  await expect(cellLocator(page, 'fraction', 2)).toHaveAttribute('data-status', 'no-record');
+  await expect(cellLocator(page, 'fraction', 2)).not.toHaveAttribute('data-accuracy');
+  await expect(cellLocator(page, 'fraction', 3)).toHaveAttribute('data-status', 'no-previous');
+  await expect(cellLocator(page, 'fraction', 3)).toHaveAttribute('data-accuracy', '0');
+  await expect(cellLocator(page, 'fraction', 3)).not.toHaveAttribute('data-value');
+  expect(await filledBands(page, 'number', 0, 0.5)).toEqual([]);
+  expect(await filledBands(page, 'number', 1, 0.5)).toEqual(
+    [0, 1, 2, 3].map((band) => ({ sign: 'positive', band })),
   );
-  await page.getByRole('button', { name: '关闭记录', exact: true }).click();
-  await scroller.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  expect(await filledBands(page, 'number', 2, 0.5)).toEqual(
+    [0, 1, 2, 3].map((band) => ({ sign: 'negative', band })),
+  );
+  expect(await filledBands(page, 'number', 3, 0.5)).toEqual([]);
+  expect(await filledBands(page, 'fraction', 2, 0.5)).toEqual([]);
+  expect(await filledBands(page, 'fraction', 3, 0.5)).toEqual([]);
+  const paints = await page
+    .locator('[data-testid="horizon-row"][data-domain-id="number"] [data-testid="horizon-layer"]')
+    .evaluateAll((paths) =>
+      paths.map((path) => ({
+        sign: path.getAttribute('data-sign'),
+        band: Number(path.getAttribute('data-band-index')),
+        rgb: getComputedStyle(path)
+          .fill.match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map(Number),
+      })),
+    );
+  for (const sign of ['positive', 'negative']) {
+    const colors = paints.filter((paint) => paint.sign === sign).sort((a, b) => a.band - b.band);
+    expect(colors.map((paint) => paint.band)).toEqual([0, 1, 2, 3]);
+    const lightness = colors.map(
+      ({ rgb }) => 0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]!,
+    );
+    for (const [index, color] of colors.entries()) {
+      if (sign === 'positive') expect(color.rgb[1]).toBeGreaterThan(color.rgb[0]!);
+      else expect(color.rgb[0]).toBeGreaterThan(color.rgb[1]!);
+      if (index > 0) expect(lightness[index]).toBeLessThan(lightness[index - 1]!);
+    }
+  }
 
-  const fraction = page.locator('[data-testid="stage-domain-column"][data-domain-id="fraction"]');
-  const last = fraction.locator('[data-testid="stage-point"][data-stage-index="3"]');
-  await last.focus();
-  await page.keyboard.press('Enter');
-  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '关闭记录', exact: true }).click();
   const detail = page.getByTestId('stage-point-detail');
+  await cellLocator(page, 'fraction', 3).focus();
+  await page.keyboard.press('Enter');
+  await expect(cellLocator(page, 'fraction', 3)).toHaveAttribute('aria-pressed', 'true');
   await expect(detail).toContainText('分数与比例');
-  await expect(detail).toContainText(/阶段\s*4/);
   await expect(detail).toContainText(/0\s*\/\s*1/);
   await expect(detail).toContainText('上一阶段无记录');
-  await expect(page.getByTestId('stage-point')).toHaveCount(8);
-  // A domain without points can still be reached to inspect its explicit empty state.
-  await empty.scrollIntoViewIfNeeded();
-  const emptyBounds = await empty.boundingBox();
-  const scrollBounds = await scroller.boundingBox();
-  if (!emptyBounds || !scrollBounds) throw new Error('Domain columns are not laid out');
-  expect(emptyBounds.x).toBeGreaterThanOrEqual(scrollBounds.x - 1);
-  expect(emptyBounds.x + emptyBounds.width).toBeLessThanOrEqual(
-    scrollBounds.x + scrollBounds.width + 1,
-  );
+  await cellLocator(page, 'algebra', 2).focus();
+  await expect(detail).toContainText(/无.*记录/);
+  await baseline.focus();
+  await expect(detail).toContainText(/基线|首个阶段/);
+  await expect(detail).toContainText(/0\s*\/\s*1/);
+
+  await page.getByLabel('阶段指标').selectOption('accuracy');
+  await expect(baseline).toHaveAttribute('data-status', 'observed');
+  await expect(baseline).toHaveAttribute('data-value', '0');
+  await expect(cellLocator(page, 'fraction', 3)).toHaveAttribute('data-status', 'observed');
+  await expect(cellLocator(page, 'fraction', 3)).toHaveAttribute('data-value', '0');
+  await expect(cellLocator(page, 'fraction', 2)).toHaveAttribute('data-status', 'no-record');
+  expect(await filledBands(page, 'fraction', 2, 0.5)).toEqual([]);
+  await assertDomainRows(page, 4);
+
+  await page.getByLabel('阶段指标').selectOption('change');
+  await inspectStudent(page, 3);
+  await page.getByRole('button', { name: '关闭记录', exact: true }).click();
+  await expect(cellLocator(page, 'number', 1)).toHaveAttribute('data-value', '12.5');
+  await expect(cellLocator(page, 'number', 2)).toHaveAttribute('data-value', '-12.5');
+  // A half-band change occupies the lower half of a folded 25pp row, without
+  // inventing a darker/higher band. Positive and negative changes use equal area.
+  expect(await filledBands(page, 'number', 1, 0.75)).toEqual([{ sign: 'positive', band: 0 }]);
+  expect(await filledBands(page, 'number', 1, 0.25)).toEqual([]);
+  expect(await filledBands(page, 'number', 2, 0.75)).toEqual([{ sign: 'negative', band: 0 }]);
+  expect(await filledBands(page, 'number', 2, 0.25)).toEqual([]);
+  await cellLocator(page, 'number', 1).focus();
+  await expect(detail).toContainText('12.5');
+  await expect(detail).toContainText(/百分点/);
+
   await page.getByLabel('学习阶段数').selectOption('6');
   await expect(page.getByTestId('stage-range')).toHaveCount(6);
-
   await inspectStudent(page, 2);
   await expect(page.getByTestId('stage-range')).toHaveCount(1);
-  await assertDomainColumns(page);
-  await expect(
-    page.locator('[data-testid="stage-domain-column"][data-domain-id="fraction"]'),
-  ).toHaveAttribute('data-observed', 'false');
+  await assertDomainRows(page, 1);
   await expect(page.getByTestId('stage-range')).toHaveAttribute('data-total', '1');
-  await expect(page.getByTestId('stage-point')).toHaveCount(1);
-  await expect(page.getByTestId('stage-point')).toHaveAttribute('data-accuracy', '0');
-  await expect(page.getByTestId('stage-segment')).toHaveCount(0);
+  await expect(cellLocator(page, 'number', 0)).toHaveAttribute('data-status', 'baseline');
+  await expect(cellLocator(page, 'number', 0)).not.toHaveAttribute('data-value');
+  expect(await filledBands(page, 'number', 0, 0.5)).toEqual([]);
   await expect(page.getByLabel('学习阶段数')).toHaveValue('6');
   await expect(page.getByLabel('学习阶段数')).toBeDisabled();
   await page.getByRole('button', { name: '重置筛选', exact: true }).click();
