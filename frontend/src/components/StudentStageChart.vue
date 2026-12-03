@@ -24,7 +24,7 @@ const columnWidth = computed(() =>
   Math.max(176, width.value / Math.max(1, Math.floor(width.value / 176))),
 );
 const chartWidth = computed(() => props.domains.length * columnWidth.value);
-const height = 246;
+const height = 128;
 const colors = { up: '#16804a', down: '#b83a32', flat: '#7b838d' };
 let observer: ResizeObserver | undefined;
 let frame = 0;
@@ -123,8 +123,8 @@ function draw() {
   const svg = d3.select(svgElement.value).attr('width', chartWidth.value).attr('height', height);
   const left = 37,
     right = columnWidth.value - 13,
-    top = 64,
-    bottom = 208;
+    top = 32,
+    bottom = 104;
   const x = d3
     .scalePoint<number>()
     .domain(props.result.stages.map((stage) => stage.index))
@@ -148,6 +148,14 @@ function draw() {
     const domainPoints = points.value.filter((point) => point.domain.id === domain.id);
     const domainSegments = segments.value.filter((segment) => segment.to.domain.id === domain.id);
     const total = d3.sum(domainPoints, (point) => point.score.total);
+    const summary = `${domain.label}：${total} 题，${domainPoints.length}/${props.result.stages.length} 个阶段有记录`;
+    column.attr('aria-label', summary);
+    column
+      .selectAll<SVGTitleElement, null>('title.column-summary')
+      .data([null])
+      .join('title')
+      .attr('class', 'column-summary')
+      .text(summary);
     column
       .selectAll<SVGRectElement, null>('rect.column-bounds')
       .data([null])
@@ -173,7 +181,7 @@ function draw() {
       .join('text')
       .attr('class', 'domain-title')
       .attr('x', 8)
-      .attr('y', 18)
+      .attr('y', 15)
       .attr('font-size', 11)
       .attr('font-weight', 600)
       .attr('fill', '#30485a')
@@ -183,11 +191,12 @@ function draw() {
       .data([null])
       .join('text')
       .attr('class', 'domain-sample')
-      .attr('x', 8)
-      .attr('y', 37)
+      .attr('x', columnWidth.value - 10)
+      .attr('y', 15)
+      .attr('text-anchor', 'end')
       .attr('font-size', 10)
       .attr('fill', '#646c74')
-      .text(`${total} 题 · ${domainPoints.length}/${props.result.stages.length} 阶段有记录`);
+      .text(`${total} 题`);
     column
       .selectAll<SVGGElement, null>('g.grid')
       .data([null])
@@ -385,7 +394,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div v-if="result.stages.length" class="column-navigation">
-      <span>每列一个领域 · 横轴阶段 · 纵轴正确率</span>
+      <span>阶段 → · 正确率 0–100%</span>
       <div>
         <button
           type="button"
@@ -459,9 +468,7 @@ onBeforeUnmount(() => {
         >
         <span>{{ changeDescription(activePoint) }}</span>
       </template>
-      <span v-else
-        >悬停、点击或键盘聚焦数据点，核查正确题数、作答量与变化；左右滚动查看更多领域。</span
-      >
+      <span v-else>悬停或聚焦数据点查看正确题数、作答量与变化。</span>
     </div>
     <div v-if="result.stages.length" class="stage-note">
       <span v-if="result.stages.length === 1">仅 1 道题，暂无跨阶段变化可比较。</span>
@@ -527,7 +534,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 6px 0 3px;
+  margin: 3px 0 2px;
   font-size: 10px;
   color: var(--muted);
 }
@@ -563,14 +570,14 @@ onBeforeUnmount(() => {
 .stage-ranges {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3px 6px;
-  padding: 6px 0;
+  gap: 1px 6px;
+  padding: 4px 0;
   font-size: 10px;
   line-height: 1.5;
   color: var(--muted);
 }
 .stage-point-detail {
-  min-height: 44px;
+  min-height: 32px;
   display: flex;
   align-content: center;
   align-items: center;
@@ -579,7 +586,7 @@ onBeforeUnmount(() => {
   font-size: 11px;
   color: var(--muted);
   border-top: 1px solid #e5e9ec;
-  padding: 6px 0;
+  padding: 4px 0;
 }
 .stage-point-detail strong {
   color: var(--control-strong);
