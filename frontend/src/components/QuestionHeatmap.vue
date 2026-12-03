@@ -51,6 +51,7 @@ const number = new Intl.NumberFormat('zh-CN');
 const percent = (rate: number) => `${(rate * 100).toFixed(1)}%`;
 const color = d3.scaleSequential(d3.interpolateReds).domain([0, 1]).clamp(true);
 const studentColors = { correct: '#16804a', incorrect: '#626d78' };
+const unobservedColor = '#e1e4e8';
 let resizeObserver: ResizeObserver | undefined;
 
 const layout = computed<LayoutRow[]>(() => {
@@ -104,7 +105,7 @@ function studentResult(problemId: number): 'correct' | 'incorrect' | 'unobserved
 
 function studentResultDescription(problemId: number): string {
   const encounter = props.studentEncounters.get(problemId);
-  if (!encounter) return '当前范围无记录（无框）';
+  if (!encounter) return '当前范围无作答记录（灰底、无框）';
   if (encounter.correct === 1) return '首答正确（绿实线框）';
   const action = ['先答错', '先求提示', '先求分步'][encounter.action];
   return `未独立首答正确 · ${action}（灰虚线框）`;
@@ -255,6 +256,11 @@ function updateStudentMarks() {
   const cells = svg.selectAll<SVGRectElement, Cell>('rect.question-cell');
   cells
     .attr('data-student-result', (cell) => studentResult(cell.question.problemId))
+    .attr('fill', (cell) =>
+      studentResult(cell.question.problemId) === 'unobserved'
+        ? unobservedColor
+        : color(cell.question.errorRate),
+    )
     .attr('aria-label', cellDescription);
   cells.select<SVGTitleElement>('title').text(cellDescription);
   svg.selectAll<SVGGElement, LayoutRow>('g.domain-row').each(function (row) {
@@ -411,7 +417,7 @@ onBeforeUnmount(() => {
   <div class="question-heatmap" data-testid="question-heatmap">
     <div class="heatmap-key">
       <div class="color-key">
-        <span>颜色 · 错误率</span
+        <span>红色 · 群体错误率</span
         ><svg
           ref="legendElement"
           width="205"
@@ -433,7 +439,7 @@ onBeforeUnmount(() => {
         <strong>学生 {{ selectedStudentId }}</strong>
         <span><i class="student-correct" aria-hidden="true" />绿实线 · 首答正确</span>
         <span><i class="student-incorrect" aria-hidden="true" />灰虚线 · 未独立首答正确</span>
-        <span>无框 · 当前范围未观察</span>
+        <span><i class="student-unobserved" aria-hidden="true" />灰底无框 · 无作答记录</span>
         <button type="button" class="button-quiet" @click="emit('clearStudent')">
           清除学生标记
         </button>
@@ -617,6 +623,9 @@ onBeforeUnmount(() => {
 }
 .student-key .student-incorrect {
   border: 1.5px dashed #626d78;
+}
+.student-key .student-unobserved {
+  background: #e1e4e8;
 }
 .student-key button {
   font-size: 11px;

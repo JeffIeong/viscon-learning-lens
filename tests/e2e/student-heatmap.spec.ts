@@ -26,7 +26,7 @@ async function selectStudent(page: Page) {
   await page.locator('.student-inspector summary').click();
 }
 
-test('student outlines match first encounters without replacing aggregate heatmap statistics', async ({
+test('student outlines and unanswered gray cells preserve aggregate heatmap statistics', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -49,7 +49,12 @@ test('student outlines match first encounters without replacing aggregate heatma
   await expect(legend).toContainText('首答正确');
   await expect(legend).toContainText('未独立首答正确');
   await expect(legend).toContainText('无框');
-  expect(await aggregateSnapshot()).toEqual(before);
+  expect(await aggregateSnapshot()).toEqual(
+    before.map((cell) => ({
+      ...cell,
+      fill: firstEncounters.has(cell.problem) ? cell.fill : '#e1e4e8',
+    })),
+  );
   await expect(page.getByTestId('selection-summary')).toContainText('90 人作答');
   await expect(page.getByTestId('selection-summary')).toContainText('56 人未独立首答正确');
 
@@ -100,6 +105,30 @@ test('student outlines match first encounters without replacing aggregate heatma
   await anchor.focus();
   await expect(page.getByRole('tooltip')).toContainText(String(studentId));
   await expect(page.getByRole('tooltip')).toContainText(/求助|提示/);
+
+  // Switching people must restore red cells the next student answered, and gray
+  // out records observed only for the previous student (including across rows).
+  await page.getByLabel('搜索题号').fill('');
+  await page.locator('.student-inspector summary').click();
+  await page.getByLabel('选择学生查看明细').selectOption('77955');
+  await page.locator('.student-inspector summary').click();
+  const otherAnswered = new Set(
+    fixture.rows.filter((row) => row[2] === 77955).map((row) => row[3]),
+  );
+  expect(
+    before.some((cell) => otherAnswered.has(cell.problem) && !firstEncounters.has(cell.problem)),
+  ).toBe(true);
+  expect(
+    before.some((cell) => !otherAnswered.has(cell.problem) && firstEncounters.has(cell.problem)),
+  ).toBe(true);
+  expect(await aggregateSnapshot()).toEqual(
+    before.map((cell) => ({
+      ...cell,
+      fill: otherAnswered.has(cell.problem) ? cell.fill : '#e1e4e8',
+    })),
+  );
+  await page.getByRole('button', { name: '清除学生标记', exact: true }).click();
+  expect(await aggregateSnapshot()).toEqual(before);
   expect(errors).toEqual([]);
 });
 
