@@ -13,7 +13,6 @@
 ## 合并前核对
 
 - [ ] 本 PR 来自任务分支，以正式仓库 main 为目标，已阅读 AGENTS.md / CONTRIBUTING.md。
-- [ ] 已先交付分支和运行效果，@JeffIeong 已明确通知可以提 PR。
 - [ ] 已检查 staged diff，没有全量数据、凭证、构建产物或无关工作。
 - [ ] 处理了审查意见，当前提交的 frontend 与 repository-policy 检查成功。
 - [ ] 数据口径/接口/启动方式变化已同步文档。
