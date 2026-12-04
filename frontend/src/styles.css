@@ -220,7 +220,7 @@ h1 {
 }
 .linked-panels {
   display: grid;
-  grid-template-columns: 400px 640px minmax(0, 1fr);
+  grid-template-columns: 344px 496px minmax(0, 1fr);
   min-height: 0;
   flex: 1 1 auto;
 }

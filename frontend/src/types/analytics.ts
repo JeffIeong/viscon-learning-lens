@@ -105,3 +105,35 @@ export interface BehaviorFlowResult {
   helpFirstStudentIds: number[];
   observedNextCount: number;
 }
+
+export interface StudentStage {
+  index: number;
+  startOrdinal: number;
+  endOrdinal: number;
+  firstOrder: number;
+  lastOrder: number;
+  problemIds: number[];
+  scores: Record<string, DomainScore>;
+}
+export interface StudentStageResult {
+  studentId: number | null;
+  requestedStageCount: number;
+  totalEncounters: number;
+  stages: StudentStage[];
+}
+
+export type HorizonMetric = 'change' | 'accuracy';
+export type HorizonStatus = 'observed' | 'baseline' | 'no-record' | 'no-previous';
+export interface StudentHorizonCell {
+  key: string;
+  domainId: string;
+  stage: StudentStage;
+  score: DomainScore;
+  previousScore: DomainScore | null;
+  value: number | null;
+  status: HorizonStatus;
+}
+export interface StudentHorizonRow {
+  domain: DomainDefinition;
+  cells: StudentHorizonCell[];
+}

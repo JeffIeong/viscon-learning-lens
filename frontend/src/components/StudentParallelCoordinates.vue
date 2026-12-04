@@ -44,6 +44,7 @@ const orderMode = ref('semantic');
 const editAxis = ref('');
 const ranges = ref<BrushRanges>({});
 const hoveredId = ref<number | null>(null);
+let focusedStudentId: number | null = null;
 const tooltip = ref<{ student: StudentProfile; x: number; y: number } | null>(null);
 let resizeObserver: ResizeObserver | null = null;
 let renderFrame = 0;
@@ -99,6 +100,20 @@ const matches = computed<number[] | null>(() => {
     )
     .map((student) => student.studentId);
 });
+const highlightedIds = computed(() =>
+  props.highlightedStudentIds === null ? null : new Set(props.highlightedStudentIds),
+);
+const brushedIds = computed(() => (matches.value === null ? null : new Set(matches.value)));
+const selectableStudents = computed(() =>
+  props.students.filter(
+    (student) =>
+      (highlightedIds.value === null || highlightedIds.value.has(student.studentId)) &&
+      (brushedIds.value === null || brushedIds.value.has(student.studentId)) &&
+      orderedDomains.value.some((domain) => pointValue(student, domain.id) !== null),
+  ),
+);
+const selectableIds = computed(() => new Set(selectableStudents.value.map((s) => s.studentId)));
+const isSelectable = (student: StudentProfile) => selectableIds.value.has(student.studentId);
 const visibleMatchCount = computed(() => matches.value?.length ?? props.students.length);
 const cohortLabel = computed(() => {
   const label = props.selectedAction
@@ -166,24 +181,32 @@ function pointValue(student: StudentProfile, id: string): number | null {
   return value == null || !Number.isFinite(value) ? null : value;
 }
 
-function applyStyles() {
+function applyStyles(reorderMarks = false) {
   if (!svgElement.value) return;
+  if (hoveredId.value !== null && !selectableIds.value.has(hoveredId.value)) {
+    hoveredId.value = null;
+    tooltip.value = null;
+  }
   const selected = props.selectedStudentId;
   const hovered = hoveredId.value;
-  const highlighted =
-    props.highlightedStudentIds === null ? null : new Set(props.highlightedStudentIds);
-  const brushed = matches.value === null ? null : new Set(matches.value);
+  const highlighted = highlightedIds.value;
+  const brushed = brushedIds.value;
+  const emphasized = (student: StudentProfile) =>
+    isSelectable(student) && (student.studentId === selected || student.studentId === hovered);
+  if (focusedStudentId === null || !selectableIds.value.has(focusedStudentId)) {
+    focusedStudentId =
+      selected !== null && selectableIds.value.has(selected)
+        ? selected
+        : (selectableStudents.value[0]?.studentId ?? null);
+  }
   const baseOpacity = Math.max(0.025, Math.min(0.19, 38 / Math.max(1, props.students.length)));
   const stroke = (student: StudentProfile) =>
-    student.studentId === selected || student.studentId === hovered
-      ? '#28466d'
-      : highlighted?.has(student.studentId)
-        ? cohortColor.value
-        : '#667687';
+    emphasized(student) ? '#28466d' : isSelectable(student) ? cohortColor.value : '#667687';
   const opacity = (student: StudentProfile) => {
-    if (student.studentId === selected || student.studentId === hovered) return 1;
+    if (emphasized(student)) return 1;
     if (brushed && !brushed.has(student.studentId)) return 0.018;
-    if (highlighted) return highlighted.has(student.studentId) ? 0.62 : 0.035;
+    if (!isSelectable(student)) return 0.035;
+    if (highlighted) return 0.62;
     return brushed ? 0.55 : baseOpacity;
   };
   const paths = d3
@@ -192,26 +215,50 @@ function applyStyles() {
   paths
     .attr('stroke', stroke)
     .attr('stroke-opacity', opacity)
-    .attr('stroke-width', (student) =>
-      student.studentId === selected || student.studentId === hovered ? 2.3 : 1,
+    .attr('stroke-width', (student) => (emphasized(student) ? 2.3 : 1))
+    .attr('data-selectable', (student) => String(isSelectable(student)))
+    .attr('aria-disabled', (student) => String(!isSelectable(student)))
+    .attr('tabindex', (student) =>
+      isSelectable(student) && student.studentId === focusedStudentId ? 0 : -1,
     )
+    .style('pointer-events', (student) => (isSelectable(student) ? 'stroke' : 'none'))
+    .style('cursor', (student) => (isSelectable(student) ? 'pointer' : 'default'))
     .attr('aria-pressed', (student) => String(student.studentId === selected))
     .attr('data-brush-match', (student) => String(!brushed || brushed.has(student.studentId)))
     .attr('data-highlighted', (student) => String(highlighted?.has(student.studentId) ?? false));
-  paths.filter((student) => highlighted?.has(student.studentId) ?? false).raise();
-  paths
-    .filter((student) => student.studentId === selected || student.studentId === hovered)
-    .raise();
+  const active = document.activeElement;
+  const markHasFocus =
+    active instanceof SVGElement &&
+    svgElement.value.contains(active) &&
+    active.matches('.student-line, .isolated-point');
+  // Moving a focused SVG node drops browser focus. Only reorder on pointer
+  // hover or redraw, never during a mark's focus/blur or keyboard navigation.
+  if (reorderMarks && !markHasFocus) {
+    paths.filter(isSelectable).raise();
+    paths.filter(emphasized).raise();
+  }
   d3.select(svgElement.value)
     .selectAll<SVGCircleElement, IsolatedPoint>('circle.isolated-point')
     .attr('fill', (point) => stroke(point.student))
-    .attr('fill-opacity', (point) => Math.max(0.08, opacity(point.student)))
-    .attr('r', (point) =>
-      point.student.studentId === selected || point.student.studentId === hovered ? 3.5 : 2.2,
-    );
+    .attr('fill-opacity', (point) => opacity(point.student))
+    .attr('r', (point) => (emphasized(point.student) ? 3.5 : 2.2))
+    .attr('data-selectable', (point) => String(isSelectable(point.student)))
+    .attr('aria-disabled', (point) => String(!isSelectable(point.student)))
+    .attr('aria-pressed', (point) => String(point.student.studentId === selected))
+    .style('pointer-events', (point) => (isSelectable(point.student) ? 'all' : 'none'))
+    .style('cursor', (point) => (isSelectable(point.student) ? 'pointer' : 'default'));
+  if (
+    active instanceof SVGElement &&
+    svgElement.value.contains(active) &&
+    active.matches('.student-line, .isolated-point') &&
+    !selectableIds.value.has(Number(active.getAttribute('data-student-id')))
+  ) {
+    active.blur();
+  }
 }
 
 function showTooltip(event: PointerEvent | MouseEvent, student: StudentProfile) {
+  if (!isSelectable(student)) return;
   const panelWidth = 254;
   const panelHeight = 140 + orderedDomains.value.length * 23;
   tooltip.value = {
@@ -221,7 +268,7 @@ function showTooltip(event: PointerEvent | MouseEvent, student: StudentProfile) 
   };
   if (hoveredId.value !== student.studentId) {
     hoveredId.value = student.studentId;
-    applyStyles();
+    applyStyles(true);
   }
 }
 
@@ -232,7 +279,53 @@ function hideTooltip() {
 }
 
 function selectStudent(student: StudentProfile) {
+  if (!isSelectable(student)) return;
   emit('studentSelect', props.selectedStudentId === student.studentId ? null : student.studentId);
+}
+
+function focusStudent(event: FocusEvent, student: StudentProfile) {
+  if (!isSelectable(student)) {
+    (event.currentTarget as SVGElement).blur();
+    return;
+  }
+  focusedStudentId = student.studentId;
+  const bounds = (event.currentTarget as SVGElement).getBoundingClientRect();
+  showTooltip(
+    { clientX: bounds.x + bounds.width / 2, clientY: bounds.y + 30 } as MouseEvent,
+    student,
+  );
+  // A pointer click focuses its mark between mousedown and mouseup. Do not
+  // reorder paths here: moving the focused node can cancel that native click.
+  d3.select(svgElement.value)
+    .selectAll<SVGPathElement, StudentProfile>('path.student-line')
+    .attr('tabindex', (item) =>
+      isSelectable(item) && item.studentId === focusedStudentId ? 0 : -1,
+    );
+}
+
+function handleStudentKey(event: KeyboardEvent, student: StudentProfile) {
+  if (!isSelectable(student)) return;
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    selectStudent(student);
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    const candidates = selectableStudents.value;
+    const index = candidates.findIndex((item) => item.studentId === student.studentId);
+    const target =
+      candidates[
+        (index + (event.key === 'ArrowRight' ? 1 : -1) + candidates.length) % candidates.length
+      ];
+    if (target) {
+      focusedStudentId = target.studentId;
+      applyStyles();
+      d3.select(svgElement.value)
+        .selectAll<SVGPathElement, StudentProfile>('path.student-line')
+        .filter((item) => item.studentId === target.studentId)
+        .node()
+        ?.focus();
+    }
+  }
 }
 
 function scheduleDraw() {
@@ -291,7 +384,7 @@ function draw() {
     .defined(([, value]) => value !== null)
     .x(([, value]) => x(value ?? 0))
     .y(([id]) => y(id) ?? 0);
-  const lines = svg
+  svg
     .append('g')
     .attr('class', 'student-lines')
     .attr('fill', 'none')
@@ -305,49 +398,16 @@ function draw() {
       path(domains.map((domain) => [domain.id, pointValue(student, domain.id)])),
     )
     .attr('role', 'button')
-    .attr('tabindex', (student, index) =>
-      student.studentId === props.selectedStudentId ||
-      (props.selectedStudentId === null && index === 0)
-        ? 0
-        : -1,
-    )
     .attr(
       'aria-label',
       (student) =>
         `学生 ${student.studentId}，${student.total} 题，正确率 ${formatRate(student.accuracy)}`,
     )
-    .style('cursor', 'pointer')
     .on('pointerenter pointermove', (event: PointerEvent, student) => showTooltip(event, student))
     .on('pointerleave', hideTooltip)
     .on('click', (_event: MouseEvent, student) => selectStudent(student))
-    .on('keydown', function (event: KeyboardEvent, student) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        selectStudent(student);
-      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        const index = props.students.findIndex((item) => item.studentId === student.studentId);
-        const target =
-          props.students[
-            (index + (event.key === 'ArrowRight' ? 1 : -1) + props.students.length) %
-              props.students.length
-          ];
-        if (target) {
-          lines.attr('tabindex', (item) => (item.studentId === target.studentId ? 0 : -1));
-          lines
-            .filter((item) => item.studentId === target.studentId)
-            .node()
-            ?.focus();
-        }
-      }
-    })
-    .on('focus', (event: FocusEvent, student) => {
-      const bounds = (event.currentTarget as SVGPathElement).getBoundingClientRect();
-      showTooltip(
-        { clientX: bounds.x + bounds.width / 2, clientY: bounds.y + 30 } as MouseEvent,
-        student,
-      );
-    })
+    .on('keydown', handleStudentKey)
+    .on('focus', focusStudent)
     .on('blur', hideTooltip);
 
   const isolated: IsolatedPoint[] = [];
@@ -370,7 +430,10 @@ function draw() {
     .data(isolated)
     .join('circle')
     .attr('class', 'isolated-point')
-    .style('cursor', 'pointer')
+    .attr('role', 'button')
+    // One keyboard stop per student is provided by its path, including single-point paths.
+    .attr('tabindex', -1)
+    .attr('aria-label', (point) => `学生 ${point.student.studentId}，${formatRate(point.value)}`)
     .attr('cx', (point) => x(point.value))
     .attr('cy', (point) => y(point.domainId) ?? 0)
     .attr('data-student-id', (point) => point.student.studentId)
@@ -378,7 +441,10 @@ function draw() {
       showTooltip(event, point.student),
     )
     .on('pointerleave', hideTooltip)
-    .on('click', (_event, point) => selectStudent(point.student));
+    .on('click', (_event, point) => selectStudent(point.student))
+    .on('keydown', (event: KeyboardEvent, point) => handleStudentKey(event, point.student))
+    .on('focus', (event: FocusEvent, point) => focusStudent(event, point.student))
+    .on('blur', hideTooltip);
 
   const axes = svg
     .append('g')
@@ -598,7 +664,7 @@ function draw() {
   });
   // Single-domain students otherwise sit beneath brush overlays and cannot be inspected.
   isolatedLayer.raise();
-  applyStyles();
+  applyStyles(true);
 }
 
 watch(
@@ -632,9 +698,7 @@ watch(
     if (rangeEntries.value.length) emit('brushChange', matches.value);
   },
 );
-watch([() => props.highlightedStudentIds, () => props.selectedStudentId, cohortColor], () =>
-  applyStyles(),
-);
+watch([selectableIds, () => props.selectedStudentId, cohortColor], () => applyStyles(true));
 watch(comparisonSummaries, scheduleDraw);
 
 onMounted(async () => {
@@ -741,7 +805,7 @@ onBeforeUnmount(() => {
       <span aria-live="polite">{{
         rangeEntries.length
           ? `刷选 ${visibleMatchCount} / ${students.length} 人 · ${rangeEntries.length} 个领域取交集`
-          : '在水平轴上拖选正确率范围；点击折线查看学生。'
+          : '在水平轴上拖选正确率范围；仅可点选高亮学生，灰色背景不可选。'
       }}</span>
       <span>{{
         hasComparison

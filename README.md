@@ -48,13 +48,20 @@ npm run preview            # 预览 dist/ 构建结果
 
 | 组件 | 行为 |
 | --- | --- |
-| 热力图 | 每格一题；颜色为固定 0–100% 错误率。宽度 `max(2, 答题人数 × px/人)`，画布内最低 2 px。各领域独立按错误率、人数或题号排列，题量大时图内横滚。 |
+| 热力图 | 每格一题；红色为固定 0–100% 群体错误率。宽度 `max(2, 答题人数 × px/人)`，画布内最低 2 px。各领域独立排序，题量大时图内横滚。选中学生后，仅首答正确题加绿实线框；未独立首答正确题保留群体底色，不加个人边框；当前范围无作答记录的题置灰、低亮。 |
 | 班级首答表现柱状图 | 红条表示未独立首答正确人数，灰条表示作答人数。可切换人数或班内比例。选班后可点先答错或先求助的人数，在右图查看该组学生。 |
 | 行为平行集合 | 三列分别为首个行为、整题输入次数和下一道同知识点题的首答结果。每条完整流带对应一组学生，支持点击、Enter/Space 选择及 Escape 清除。无后续记录独立显示。 |
 | 平行坐标 | 排除当前题后计算每位学生的领域正确率。蓝色与金棕色表示固定的先答错、先求助组，显示中位数和四分位范围；不足 4 人时显示实际点。深蓝高亮路径所选学生，缺失断线，单个观测为点。支持多轴框选交集与轴排序。 |
 | 学生明细 | 在“查看学生记录”中核查候选学生，点选个人自动展开。分子、分母与右图使用相同的排除题范围。框选只收窄候选学生，不改变上方题目统计分母。 |
+| 学生阶段（暂不展示） | 保留独立 Vue + D3 Horizon 组件、计算模块和测试，当前页面不挂载。每个领域固定一行，共用阶段轴；默认显示相邻阶段正确率变化，绿升红降，每 25 个百分点分一档并折叠叠加，可切换为正确率。 |
 
-默认：五班案例、至少 1 人作答（显示全部题目）、错误率降序、宽度 0.35 px/人。可提高人数门槛，页面显示筛选前后题数。没有隐式 top-N 截断或学生抽样。领域排序只是阅读顺序，不表达先修或相关关系。点击候选范围之外的灰色学生线仍可查看详情，并明确标注“当前筛选之外”。
+默认：五班案例、至少 1 人作答（显示全部题目）、错误率降序、宽度 0.35 px/人。可提高人数门槛，页面显示筛选前后题数。没有隐式 top-N 截断或学生抽样。领域排序只是阅读顺序，不表达先修或相关关系。平行坐标只允许选择当前高亮且符合轴刷选的学生线或孤立点；灰色背景线不响应悬停、点击或键盘选择。没有群体限制时，全部有可见领域记录的学生均可选择。
+
+点击平行坐标中的高亮学生线，或在“查看学生记录”中选择学生，即可回到热力图核查他的逐题结果。已作答题保留群体错误率的红色底色，仅首答正确题加绿框；未观察到作答的题置灰、低亮；全部题目的宽度和统计分母保持不变。清除学生标记后恢复全部题目的群体底色。悬停或键盘聚焦可查看个人结果，进一步区分先答错与先求助。搜索、排序、切换领域/题目/知识点保留个人标记；点击“清除学生标记”、改选班级/行为路径、重置或切换数据范围会清除。若已选学生随后不属于当前候选，个人回标保留、明细标注“当前筛选之外”，但其背景线不能重新选择。黑色上下标线仍定位当前选题，不表示个人正误。
+
+学生阶段原型目前从页面移除，组件和测试仍保留，供后续设计讨论。原型将学生首遇记录按作答顺序分为 **4 个等量阶段**，可调整为 2–6 段。各领域共享同一套阶段边界；记录不足时只显示实际可形成的阶段。这里的阶段表示练习进程，不是日期、周次或教学单元；不同阶段的题目和题量可能不同，正确率升降不等于能力或提示效果的因果变化。
+
+保留的历史阶段图示例：[学生 77955 的 Horizon 概览](docs/images/student-stage-overview.png)与[核查分数与比例的阶段变化](docs/images/student-stage-trend.png)。这些是原型截图，不代表当前页面；四段分数与比例正确率依次为 7/12、20/28、18/27、9/13。
 
 ## 统计口径
 
@@ -85,12 +92,15 @@ frontend/src/
     ClassErrorBarChart.vue            # 班级首答表现柱状图
     BehaviorFlow.vue                  # 三列类别联合分布与学生路径选择
     StudentParallelCoordinates.vue   # D3 折线、轴、框选、排序
+    StudentStageChart.vue            # 保留的 D3 Horizon 原型，当前页面不挂载
     StudentDetail.vue                # 学生分子/分母核查
   data/
     domains.ts                       # 唯一领域映射
     analytics.ts                     # 无 Vue 依赖的纯聚合函数
     analytics.test.ts                # 数据语义及真实案例测试
     behavior.ts                      # 后续同技能题与排除目标题的群体计算
+    studentStages.ts                 # 首遇顺序等量分段、阶段内领域统计
+    studentHorizon.ts                # 相邻阶段变化、缺失状态及固定色带折叠
   services/dataset.ts                # JSON 加载、校验、缓存
   types/analytics.ts                 # 共享接口
   styles.css                        # 页面排版
@@ -110,7 +120,7 @@ rows: [order, classId, student, problem, correct, action, hints, attempts, skill
 
 | 组件 | 主要输入 | 输出事件 |
 | --- | --- | --- |
-| `QuestionHeatmap` | `rows`, `selectedProblemId`, `sort`, `minStudents`, `search`, `widthFactor` | `select(QuestionStats)`, `domainSelect(domainId)` |
+| `QuestionHeatmap` | `rows`, `activeDomainId`, `selectedProblemId`, `selectedStudentId`, `studentEncounters`, `sort`, `minStudents`, `search`, `widthFactor` | `select(QuestionStats)`, `domainSelect(domainId)`, `clearStudent()` |
 | `ClassErrorBarChart` | `classes`, `selectedClassId`, `selectedAction`, `problemId` | `select(classId, action)` |
 | `BehaviorFlow` | `result`, `selectedPathId` | `select(pathId \| null)` |
 | `StudentParallelCoordinates` | `students`, `domains`, `comparisonGroups`, `highlightedStudentIds`, `selectedStudentId` | `studentSelect(id \| null)`, `brushChange(ids \| null)`, `orderChange(domainIds)` |
@@ -132,6 +142,7 @@ rows: [order, classId, student, problem, correct, action, hints, attempts, skill
 ## 来源与参考
 
 - [Parallel Sets, IEEE InfoVis 2005](https://eagereyes.org/publications/Bendix-InfoVis-2005)：行为图的类别联合频数、节点高度与完整路径带宽。
+- [D3 Horizon chart](https://observablehq.com/@d3/horizon-chart/2)、[Realtime horizon chart](https://observablehq.com/@d3/realtime-horizon-chart)与[正负值示例](https://observablehq.com/@d3/horizon-chart-ii)：参考分带折叠与紧凑横条布局。当前以历史阶段汇总绘制阶梯面积，没有实时数据流。
 - [QLens, IEEE VIS 2020 / TVCG 2021](https://virtual.ieeevis.org/year/2020/paper_f-vast-1234.html)：由题目到群体与个人的联动探索及固定群体比较。当前数据支持跨题首遇顺序与整题聚合属性。
 - [TransforLearn](https://github.com/lynnegaogao/TransforLearn)：参考 Vue 内使用 D3 绘制矩阵的组织方式；本项目重新实现题目分析，不导入 Transformer 数据或复制其组件。
 - [The impact of vaccines](https://observablehq.com/@d3/the-impact-of-vaccines)：参考分类行、色阶与 SVG 方格；年份列改为可变宽题目序列。

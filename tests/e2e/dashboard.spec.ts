@@ -280,10 +280,24 @@ test('zero-error questions and missing domain scores remain distinct', async ({ 
   expect(path).not.toMatch(/L/);
   const point = page.locator('circle.isolated-point[data-student-id="4"]');
   await expect(point).toHaveCount(1);
+  // This zero-error question has no highlighted cohort. Background points and
+  // even synthetic activation must not bypass the same selection gate as lines.
+  await expect(point).toHaveAttribute('data-selectable', 'false');
+  await expect(point).toHaveCSS('pointer-events', 'none');
+  await expect(point).toHaveAttribute('aria-disabled', 'true');
+  await point.dispatchEvent('click');
+  await point.dispatchEvent('keydown', { key: 'Enter' });
+  await point.dispatchEvent('keydown', { key: ' ' });
+  await expect(page.getByTestId('student-heatmap-key')).toHaveCount(0);
+  await expect(page.locator('[data-testid="student-line"][tabindex="0"]')).toHaveCount(0);
+  // Clearing the question restores the unrestricted student view, in which the
+  // same isolated observation can be selected without inventing missing scores.
+  await page.getByRole('button', { name: '取消选题', exact: true }).click();
+  await expect(point).toHaveAttribute('data-selectable', 'true');
   await point.click();
   await expect(page.locator('.detail-heading')).toContainText('1/1 题正确');
   await expect(page.getByLabel('选择学生查看明细')).toHaveValue('4');
-  await expect(page.locator('.outside-selection')).toBeVisible();
+  await expect(page.locator('.outside-selection')).toHaveCount(0);
   const detail = page.locator('.detail-table-wrap tbody td');
   await expect(detail.nth(0)).toHaveText('未作答');
   await expect(detail.nth(1)).toContainText('100.0%');
@@ -472,7 +486,7 @@ test('cancelling a question with no skill annotation clears its domain brush', a
   );
 });
 
-test('the entire 16:9 dashboard fits each viewport and keeps all three lower charts side by side', async ({
+test('the entire 16:9 dashboard fits each viewport with three lower panels and no stage view', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -505,12 +519,16 @@ test('the entire 16:9 dashboard fits each viewport and keeps all three lower cha
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(height + 1);
       expect(leftChart.x + leftChart.width).toBeLessThanOrEqual(flowChart.x + 1);
       expect(flowChart.x + flowChart.width).toBeLessThanOrEqual(rightChart.x + 1);
+      expect(rightChart.x + rightChart.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+      expect(rightChart.y + rightChart.height).toBeLessThanOrEqual(footer.y + 1);
       expect(Math.abs(leftChart.y - flowChart.y)).toBeLessThan(1);
       expect(Math.abs(leftChart.y - rightChart.y)).toBeLessThan(1);
     }).toPass({ timeout: 4000 });
     await expect(page.getByTestId('question-heatmap')).toBeInViewport({ ratio: 0.99 });
     await expect(page.getByTestId('class-error-chart')).toBeInViewport({ ratio: 0.99 });
     await expect(page.getByTestId('parallel-coordinates')).toBeInViewport({ ratio: 0.99 });
+    await expect(page.getByTestId('student-stage-chart')).toHaveCount(0);
+    await expect(page.locator('.stage-panel')).toHaveCount(0);
     if (width === 1440) await frame.screenshot({ path: 'test-results/desktop-dashboard.png' });
     if (width === 600) await page.screenshot({ path: 'test-results/side-panel-dashboard.png' });
   }
