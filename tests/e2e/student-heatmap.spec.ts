@@ -26,7 +26,7 @@ async function selectStudent(page: Page) {
   await page.locator('.student-inspector summary').click();
 }
 
-test('student outlines and unanswered gray cells preserve aggregate heatmap statistics', async ({
+test('correct-only student outlines and unanswered gray cells preserve aggregate heatmap statistics', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -49,6 +49,7 @@ test('student outlines and unanswered gray cells preserve aggregate heatmap stat
   await expect(legend).toContainText('首答正确');
   await expect(legend).toContainText('未独立首答正确');
   await expect(legend).toContainText('无框');
+  await expect(legend).not.toContainText('灰虚线');
   expect(await aggregateSnapshot()).toEqual(
     before.map((cell) => ({
       ...cell,
@@ -70,9 +71,9 @@ test('student outlines and unanswered gray cells preserve aggregate heatmap stat
   expect(new Set(statuses.map((cell) => cell.result))).toEqual(
     new Set(['correct', 'incorrect', 'unobserved']),
   );
-  const observedCells = before.filter((cell) => firstEncounters.has(cell.problem));
+  const correctCells = before.filter((cell) => firstEncounters.get(cell.problem)?.[4] === 1);
   const overlays = page.locator('rect.student-result-outline');
-  await expect(overlays).toHaveCount(observedCells.length);
+  await expect(overlays).toHaveCount(correctCells.length);
   const marks = await overlays.evaluateAll((items) =>
     items.map((item) => ({
       problem: Number(item.getAttribute('data-problem-id')),
@@ -85,23 +86,25 @@ test('student outlines and unanswered gray cells preserve aggregate heatmap stat
   );
   const key = (cell: { domain: string | null; problem: number }) =>
     `${cell.domain}:${cell.problem}`;
-  expect(marks.map(key).sort()).toEqual(observedCells.map(key).sort());
+  expect(marks.map(key).sort()).toEqual(correctCells.map(key).sort());
   expect(
     marks.filter(
       (mark) =>
-        mark.result !== expectedResult(mark.problem) ||
-        mark.stroke !== (mark.result === 'correct' ? '#16804a' : '#626d78') ||
-        mark.dashed !== (mark.result === 'incorrect') ||
+        mark.result !== 'correct' ||
+        mark.stroke !== '#16804a' ||
+        mark.dashed ||
         mark.pointerEvents !== 'none',
     ),
   ).toEqual([]);
 
-  // The selected anchor is marked too, despite its exclusion from the right view.
+  // The selected anchor retains its result and selection caps, with no incorrect outline.
   await page.getByLabel('搜索题号').fill('61117');
   const anchor = page.locator('[data-testid="question-cell"][data-problem-id="61117"]').first();
   await expect(anchor).toHaveAttribute('data-student-result', 'incorrect');
   await expect(anchor).toHaveAttribute('aria-pressed', 'true');
   await expect(anchor).toHaveAttribute('aria-label', /77970.*(求助|提示)/);
+  await expect(page.locator('rect.student-result-outline[data-problem-id="61117"]')).toHaveCount(0);
+  await expect(page.locator('path.question-selection-caps').first()).toBeAttached();
   await anchor.focus();
   await expect(page.getByRole('tooltip')).toContainText(String(studentId));
   await expect(page.getByRole('tooltip')).toContainText(/求助|提示/);

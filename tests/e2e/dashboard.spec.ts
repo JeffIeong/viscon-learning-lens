@@ -486,7 +486,7 @@ test('cancelling a question with no skill annotation clears its domain brush', a
   );
 });
 
-test('the entire 16:9 dashboard fits each viewport and keeps all four lower panels side by side', async ({
+test('the entire 16:9 dashboard fits each viewport with three lower panels and no stage view', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -506,9 +506,8 @@ test('the entire 16:9 dashboard fits each viewport and keeps all four lower pane
       const leftChart = await page.locator('.bar-panel').boundingBox();
       const flowChart = await page.locator('.flow-panel').boundingBox();
       const rightChart = await page.locator('.parallel-panel').boundingBox();
-      const stageChart = await page.locator('.stage-panel').boundingBox();
       const footer = await page.locator('.data-footnote').boundingBox();
-      if (!bounds || !leftChart || !flowChart || !rightChart || !stageChart || !footer)
+      if (!bounds || !leftChart || !flowChart || !rightChart || !footer)
         throw new Error('Dashboard not visible');
       expect(footer.y).toBeGreaterThanOrEqual(bounds.y);
       expect(footer.y + footer.height).toBeLessThanOrEqual(bounds.y + bounds.height + 0.1);
@@ -520,17 +519,16 @@ test('the entire 16:9 dashboard fits each viewport and keeps all four lower pane
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(height + 1);
       expect(leftChart.x + leftChart.width).toBeLessThanOrEqual(flowChart.x + 1);
       expect(flowChart.x + flowChart.width).toBeLessThanOrEqual(rightChart.x + 1);
-      expect(rightChart.x + rightChart.width).toBeLessThanOrEqual(stageChart.x + 1);
-      expect(stageChart.x + stageChart.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
-      expect(stageChart.y + stageChart.height).toBeLessThanOrEqual(footer.y + 1);
+      expect(rightChart.x + rightChart.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+      expect(rightChart.y + rightChart.height).toBeLessThanOrEqual(footer.y + 1);
       expect(Math.abs(leftChart.y - flowChart.y)).toBeLessThan(1);
       expect(Math.abs(leftChart.y - rightChart.y)).toBeLessThan(1);
-      expect(Math.abs(leftChart.y - stageChart.y)).toBeLessThan(1);
     }).toPass({ timeout: 4000 });
     await expect(page.getByTestId('question-heatmap')).toBeInViewport({ ratio: 0.99 });
     await expect(page.getByTestId('class-error-chart')).toBeInViewport({ ratio: 0.99 });
     await expect(page.getByTestId('parallel-coordinates')).toBeInViewport({ ratio: 0.99 });
-    await expect(page.getByTestId('student-stage-chart')).toBeInViewport({ ratio: 0.99 });
+    await expect(page.getByTestId('student-stage-chart')).toHaveCount(0);
+    await expect(page.locator('.stage-panel')).toHaveCount(0);
     if (width === 1440) await frame.screenshot({ path: 'test-results/desktop-dashboard.png' });
     if (width === 600) await page.screenshot({ path: 'test-results/side-panel-dashboard.png' });
   }

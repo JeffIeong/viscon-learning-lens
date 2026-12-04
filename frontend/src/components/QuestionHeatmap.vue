@@ -50,7 +50,7 @@ const tooltip = ref<{ cell: Cell; x: number; y: number } | null>(null);
 const number = new Intl.NumberFormat('zh-CN');
 const percent = (rate: number) => `${(rate * 100).toFixed(1)}%`;
 const color = d3.scaleSequential(d3.interpolateReds).domain([0, 1]).clamp(true);
-const studentColors = { correct: '#16804a', incorrect: '#626d78' };
+const studentCorrectColor = '#16804a';
 const unobservedColor = '#e1e4e8';
 let resizeObserver: ResizeObserver | undefined;
 
@@ -108,7 +108,7 @@ function studentResultDescription(problemId: number): string {
   if (!encounter) return '当前范围无作答记录（灰底、无框）';
   if (encounter.correct === 1) return '首答正确（绿实线框）';
   const action = ['先答错', '先求提示', '先求分步'][encounter.action];
-  return `未独立首答正确 · ${action}（灰虚线框）`;
+  return `未独立首答正确 · ${action}（保留群体底色，无个人边框）`;
 }
 
 function cellDescription(cell: Cell): string {
@@ -269,7 +269,7 @@ function updateStudentMarks() {
       .data(
         props.selectedStudentId === null
           ? []
-          : row.cells.filter((cell) => props.studentEncounters.has(cell.question.problemId)),
+          : row.cells.filter((cell) => studentResult(cell.question.problemId) === 'correct'),
         (cell) => cell.question.problemId,
       )
       .join('rect')
@@ -283,15 +283,8 @@ function updateStudentMarks() {
       .attr('width', (cell) => cell.width)
       .attr('height', CELL_HEIGHT)
       .attr('fill', 'none')
-      .attr('stroke', (cell) =>
-        studentResult(cell.question.problemId) === 'correct'
-          ? studentColors.correct
-          : studentColors.incorrect,
-      )
+      .attr('stroke', studentCorrectColor)
       .attr('stroke-width', 1.2)
-      .attr('stroke-dasharray', (cell) =>
-        studentResult(cell.question.problemId) === 'correct' ? null : '3 2',
-      )
       .attr('pointer-events', 'none')
       .attr('aria-hidden', 'true');
   });
@@ -438,7 +431,7 @@ onBeforeUnmount(() => {
       >
         <strong>学生 {{ selectedStudentId }}</strong>
         <span><i class="student-correct" aria-hidden="true" />绿实线 · 首答正确</span>
-        <span><i class="student-incorrect" aria-hidden="true" />灰虚线 · 未独立首答正确</span>
+        <span>未独立首答正确 · 保留底色，无个人框</span>
         <span><i class="student-unobserved" aria-hidden="true" />灰底无框 · 无作答记录</span>
         <button type="button" class="button-quiet" @click="emit('clearStudent')">
           清除学生标记
@@ -620,9 +613,6 @@ onBeforeUnmount(() => {
 }
 .student-key .student-correct {
   border: 1.5px solid #16804a;
-}
-.student-key .student-incorrect {
-  border: 1.5px dashed #626d78;
 }
 .student-key .student-unobserved {
   background: #e1e4e8;

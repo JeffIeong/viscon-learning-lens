@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { DOMAIN_DEFINITIONS } from '../../frontend/src/data/domains';
 import type { RawDataset, RawRow } from '../../frontend/src/types/analytics';
@@ -31,12 +32,32 @@ function domainsForRow(row: RawRow) {
 }
 
 async function inspectStudent(page: Page, studentId: number) {
-  const details = page.locator('.student-inspector');
-  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) {
-    await details.locator('summary').click();
-  }
-  await page.getByLabel('选择学生查看明细').selectOption(String(studentId));
-  await expect(page.getByTestId('student-heatmap-key')).toContainText(String(studentId));
+  await page.getByLabel('测试学生', { exact: true }).selectOption(String(studentId));
+  await expect(page.locator('.stage-toolbar')).toContainText(String(studentId));
+}
+
+async function openStageHarness(page: Page) {
+  const modulePath = fileURLToPath(
+    new URL('./fixtures/student-stage-harness.ts', import.meta.url),
+  ).replaceAll('\\', '/');
+  await page.route('**/__tests__/student-stage', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Student stage component test</title>
+        <style>
+          :root { font: 14px Arial, sans-serif; --muted: #596773; --control-strong: #243746; }
+          * { box-sizing: border-box; }
+          body { margin: 0; padding: 16px; }
+          .fixture-panel { max-width: 740px; padding: 12px; border: 1px solid #dce2e7; }
+          .fixture-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        </style></head><body><div id="app"></div>
+        <script type="module" src="/@fs/${modulePath}"></script></body></html>`,
+    }),
+  );
+  await page.goto('/__tests__/student-stage');
+  await expect(page.getByTestId('student-stage-chart')).toBeVisible();
 }
 
 type Metric = 'change' | 'accuracy';
@@ -210,38 +231,18 @@ async function filledBands(page: Page, domain: string, index: number, heightFrac
   }, heightFraction);
 }
 
-test('horizon rows share stage boundaries and preserve group linking and brushes', async ({
+test('retained horizon component shares stage boundaries and updates from controlled inputs', async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
-  await expect(page.getByTestId('selection-summary')).toContainText('90 人作答');
+  await openStageHarness(page);
   const stages = page.getByTestId('student-stage-chart');
-  const group = page.getByTestId('parallel-coordinates');
-  await expect(stages).toBeVisible();
-  await expect(group).toBeVisible();
   await expect(stages.locator('.stage-empty')).toBeVisible();
   await expect(page.getByTestId('stage-range')).toHaveCount(0);
   await expect(page.getByLabel('学习阶段数')).toBeDisabled();
-  const brush = page.getByTestId('brush-number').locator('.overlay');
-  const brushBounds = await brush.boundingBox();
-  if (!brushBounds) throw new Error('Number domain brush is missing');
-  await page.mouse.move(brushBounds.x + 1, brushBounds.y + 2);
-  await page.mouse.down();
-  await page.mouse.move(brushBounds.x + brushBounds.width + 2, brushBounds.y + 2, { steps: 6 });
-  await page.mouse.up();
-  await expect(page.locator('.brush-ranges')).toContainText('数与运算');
-  const brushText = await page.locator('.brush-ranges').textContent();
-  const brushMatches = () =>
-    page
-      .locator('[data-testid="student-line"][data-brush-match="true"]')
-      .evaluateAll((items) => items.map((item) => item.getAttribute('data-student-id')).sort());
-  const originalMatches = await brushMatches();
+
   await inspectStudent(page, 77970);
-  await expect(page.locator('.detail-heading')).toContainText('54/138 题正确');
-  await expect(stages).toBeVisible();
-  await expect(group).toBeVisible();
   await expect(stages.locator('.stage-empty')).toHaveCount(0);
   await expect(page.getByLabel('学习阶段数')).toHaveValue('4');
   expect(firstEncounters(77970)).toHaveLength(139);
@@ -259,63 +260,38 @@ test('horizon rows share stage boundaries and preserve group linking and brushes
   await expect(page.getByTestId('stage-range')).toHaveCount(6);
   await assertRealStages(page, 77970, 6);
   await assertDomainRows(page, 6);
-  await expect(group).toBeVisible();
-  await expect(page.locator('.brush-ranges')).toHaveText(brushText!);
-  await expect.poll(brushMatches).toEqual(originalMatches);
-  await expect(page.getByTestId('selection-summary')).toContainText('90 人作答');
-  await expect(page.getByTestId('selection-summary')).toContainText('56 人未独立首答正确');
-  await expect(
-    page.locator('[data-testid="question-cell"][data-student-result="unobserved"]').first(),
-  ).toHaveAttribute('fill', '#e1e4e8');
 
-  await page.setViewportSize({ width: 960, height: 600 });
+  await page.setViewportSize({ width: 420, height: 600 });
   await expect
     .poll(async () => {
-      const panel = await page.locator('.stage-panel').boundingBox();
-      const groupPanel = await page.locator('.parallel-panel').boundingBox();
-      const chart = await page.getByTestId('student-stage-chart').boundingBox();
+      const panel = await page.locator('.fixture-panel').boundingBox();
+      const chart = await stages.boundingBox();
       return (
         !!panel &&
-        !!groupPanel &&
         !!chart &&
-        (panel.x + panel.width <= groupPanel.x + 1 ||
-          groupPanel.x + groupPanel.width <= panel.x + 1 ||
-          panel.y + panel.height <= groupPanel.y + 1 ||
-          groupPanel.y + groupPanel.height <= panel.y + 1) &&
         chart.x >= panel.x &&
         chart.x + chart.width <= panel.x + panel.width + 1 &&
         chart.y + chart.height <= panel.y + panel.height + 1
       );
     })
     .toBe(true);
-
-  await expect(group).toBeVisible();
-  await expect(page.locator('.brush-ranges')).toHaveText(brushText!);
-  await expect.poll(brushMatches).toEqual(originalMatches);
-  await expect(
-    page.locator('[data-testid="student-line"][data-student-id="77970"]'),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    page.locator('[data-testid="student-line"][data-selectable="false"]').first(),
-  ).toHaveCSS('pointer-events', 'none');
-  await page.getByRole('button', { name: '清除刷选', exact: true }).click();
+  await assertDomainRows(page, 6);
+  await assertRealStages(page, 77970, 6);
   await inspectStudent(page, 77955);
   await assertRealStages(page, 77955, 6);
-  await expect(page.getByTestId('student-heatmap-key')).toContainText('77955');
   expect(
     await page
       .getByTestId('horizon-row')
       .evaluateAll((items) => items.map((item) => item.getAttribute('data-domain-id'))),
   ).toEqual(DOMAIN_DEFINITIONS.map((domain) => domain.id));
 
-  await page.locator('.class-picker summary').click();
-  await page.locator('.class-menu').getByRole('button', { name: '清空', exact: true }).click();
-  await expect(group).toBeVisible();
+  // Keep the student selected while removing their class scope: missing data
+  // must produce an empty state, not a fabricated zero-accuracy trajectory.
+  await page.getByRole('button', { name: '清空测试班级', exact: true }).click();
   await expect(stages).toBeVisible();
-  await expect(stages.locator('.stage-empty')).toBeVisible();
+  await expect(stages.locator('.stage-empty')).toContainText('当前班级范围内没有该生的作答记录');
   await expect(page.getByTestId('stage-range')).toHaveCount(0);
   await expect(page.getByLabel('学习阶段数')).toBeDisabled();
-  await expect(page.getByTestId('student-heatmap-key')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -371,10 +347,8 @@ test('horizon folds signed bands and distinguishes zero, baseline and missing st
       },
     }),
   );
-  await page.goto('/');
-  await expect(page.getByTestId('selection-summary')).toContainText('3 人作答');
+  await openStageHarness(page);
   await inspectStudent(page, 1);
-  await expect(page.getByTestId('parallel-coordinates')).toBeVisible();
   await expect(page.getByTestId('stage-range')).toHaveCount(4);
   await expect(page.getByLabel('阶段指标')).toHaveValue('change');
   await assertDomainRows(page, 4);
@@ -426,7 +400,6 @@ test('horizon folds signed bands and distinguishes zero, baseline and missing st
     }
   }
 
-  await page.getByRole('button', { name: '关闭记录', exact: true }).click();
   const detail = page.getByTestId('stage-point-detail');
   await cellLocator(page, 'fraction', 3).focus();
   await page.keyboard.press('Enter');
@@ -451,7 +424,6 @@ test('horizon folds signed bands and distinguishes zero, baseline and missing st
 
   await page.getByLabel('阶段指标').selectOption('change');
   await inspectStudent(page, 3);
-  await page.getByRole('button', { name: '关闭记录', exact: true }).click();
   await expect(cellLocator(page, 'number', 1)).toHaveAttribute('data-value', '12.5');
   await expect(cellLocator(page, 'number', 2)).toHaveAttribute('data-value', '-12.5');
   // A half-band change occupies the lower half of a folded 25pp row, without
@@ -475,8 +447,7 @@ test('horizon folds signed bands and distinguishes zero, baseline and missing st
   expect(await filledBands(page, 'number', 0, 0.5)).toEqual([]);
   await expect(page.getByLabel('学习阶段数')).toHaveValue('6');
   await expect(page.getByLabel('学习阶段数')).toBeDisabled();
-  await page.getByRole('button', { name: '重置筛选', exact: true }).click();
-  await expect(page.getByTestId('parallel-coordinates')).toBeVisible();
+  await page.getByRole('button', { name: '重置测试筛选', exact: true }).click();
   await expect(page.getByTestId('student-stage-chart')).toBeVisible();
   await expect(page.locator('.stage-empty')).toBeVisible();
   await expect(page.getByTestId('stage-range')).toHaveCount(0);
