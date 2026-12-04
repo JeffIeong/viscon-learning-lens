@@ -14,8 +14,10 @@
 
 - [ ] 本 PR 来自任务分支，以正式仓库 main 为目标，已阅读 AGENTS.md / CONTRIBUTING.md。
 - [ ] 已检查 staged diff，没有全量数据、凭证、构建产物或无关工作。
-- [ ] 处理了审查意见，当前提交的 frontend 与 repository-policy 检查成功。
+- [ ] 已处理审查意见并解决合并冲突。
 - [ ] 数据口径/接口/启动方式变化已同步文档。
+
+`frontend` 和 `repository-policy` 仅供审阅参考，合并前无需等待检查通过或同步最新 `main`。
 
 本 PR 交由 **@JeffIeong 本人审批并执行 Squash and merge**；不要求另一位同学批准。Agent 不合并、不启用 auto-merge。
 

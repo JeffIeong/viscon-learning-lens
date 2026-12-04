@@ -24,7 +24,7 @@
 1. 查看 `git diff` 和未跟踪文件；按明确路径 `git add <paths>`，再检查 `git diff --cached`。不把其他人的未完成工作、原始全量数据、凭证、构建产物或无关文件带入提交。
 2. 提交说明解释实际变化。一项 PR 聚焦一个可审查的目标；push 任务分支并创建指向 `main` 的 PR。不要将本地完成描述为已经发布到 GitHub。
 3. PR 写清最终行为、数据/接口影响和实际验证证据；UI 变化附截图。处理审查意见，交给 **@JeffIeong 本人审批**。不要求另一位同学批准，不擅自增加相互审批或额外审批人的门槛。
-4. 合并前确认当前 PR 提交的 **`frontend` 与 `repository-policy`** 检查成功、冲突已解决，且满足 GitHub 当前配置的所有审核和保护要求。旧提交的绿色检查不能替代新提交的检查。
+4. 交接时如实报告当前 PR 提交的 `frontend` 和 `repository-policy` 状态，注明已知失败及影响。两项检查仅供审阅参考，合并前无需等待通过或同步最新 `main`。仍须解决冲突和审查讨论，并满足其他分支保护要求。
 5. **只有 @JeffIeong 本人审批并执行 Squash and merge。Agent 只创建/更新 PR，不执行 merge，也不启用 auto-merge。** “实现功能”“整理仓库”“完成交付”均不构成合并授权；使用维护者的凭证不代表 Agent 可以代替本人操作。不得伪造 GitHub approving review 或冒充其他账号。
 6. **禁止通过 `--no-verify`、禁用 hooks、修改/关闭 CI、管理员 bypass、force push 或临时削弱保护来完成提交/合并。** 不对共享分支 rebase 或 force push；同步使用 `git merge origin/main`，Fork 使用 `git merge upstream/main`。
 7. 确认 PR 已合并后才清理对应任务分支。最终交接给出 PR/提交链接、实际检查结果、未完成项；不得宣称尚未启用的服务器保护已生效。

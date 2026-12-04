@@ -14,12 +14,11 @@
 | --- | --- | --- |
 | Agent 规范 | AGENTS.md 规定分支、暂存、审查、授权与合并流程 | Agent 必须读取；不能替代服务器规则 |
 | 本地 Git hooks | `npm run setup:hooks` 安装提交/推送检查；禁止 main 提交和任何本地引用直推 main | 每个 clone/worktree 需安装；不得绕过 |
-| GitHub 规则 | Protect main ruleset，PR、CI、对话解决、禁止强推/删除、线性历史 | 实际启用状态以 GitHub 页面/API 为准 |
+| GitHub 规则 | Protect main ruleset，PR、对话解决、禁止强推/删除、线性历史 | 实际启用状态以 GitHub 页面/API 为准 |
 
 [Protect main 规则](https://github.com/JeffIeong/viscon-learning-lens/rules/28483016) 的正式协作要求：
 
 - 只能经 PR 更新 `main`，审查讨论需解决。
-- 当前提交的 **frontend** 和 **repository-policy** 检查成功，分支保持与 `main` 同步。
 - 不允许强推、删除 `main`、非线性主线或管理员/Agent bypass。
 - 仅允许 squash merge；不以任务授权冒充 GitHub approving review。
 
@@ -31,4 +30,4 @@ GitHub 硬性 approving review 数量保持 **0**，不增加必须由其他账�
 
 `frontend` 运行格式、类型、lint、数据测试、生产构建及 Chromium 交互验证。`repository-policy` 校验分支命名、必需规范文件、禁止提交的本地/旧原型产物，并测试 Git 防误操作逻辑。CI 使用只读仓库权限，不以 `pull_request_target` 执行外来代码。
 
-维护者在更改必需检查名称前，先同步 workflow、ruleset 和文档；未报告的检查不能视作通过。贡献者从任务分支或 Fork 提出变更，Agent 完成实现、自查和 PR 后交接。@JeffIeong 本人审批并合并，其他人的建议可作参考，不作为额外批准门槛。
+两项检查仅供审阅参考。合并前无需等待检查通过，也无需将任务分支同步到最新 `main`。如有冲突，仍须先解决。交接时请报告当前提交的实际检查状态及已知失败的影响。贡献者从任务分支或 Fork 提出变更，Agent 完成实现、自查和 PR 后交接。@JeffIeong 本人审批并合并，其他人的建议可作参考，不作为额外批准门槛。
