@@ -40,7 +40,7 @@ npm run test:e2e           # 浏览器联动验证
 npm run preview            # 预览 dist/ 构建结果
 ```
 
-提供 lockfile、`.nvmrc`、TypeScript、ESLint、Prettier、Vitest、Playwright 与 GitHub Actions。`npm run format` 用于格式化。生产预览与开发服务使用同一端口，先停止开发服务再执行 `npm run preview`。这些是验证命令；某个 PR 是否通过，以其当前提交的实际 CI 结果为准。
+提供 lockfile、`.nvmrc`、TypeScript、ESLint、Prettier、Vitest、Playwright 与 GitHub Actions。`npm run format` 用于格式化。生产预览与开发服务使用同一端口，先停止开发服务再执行 `npm run preview`。GitHub Actions 会在向 `main` 提交 PR 或推送更新时运行 `frontend` 和 `repository-policy`，结果供审阅参考。
 
 ## 图表与联动
 
@@ -122,7 +122,7 @@ rows: [order, classId, student, problem, correct, action, hints, attempts, skill
 
 两人可分别负责 **A 数据/分类/测试；B D3 组件/联动/浏览器验证**。修改共享类型、领域映射或统计口径时，先说明影响并协调调用方，避免各自维护一份接口。
 
-每项任务使用独立的 `feat/`、`fix/`、`docs/` 或其他约定前缀分支，完成后开 PR 指向 `main`。**仅由仓库负责人 @JeffIeong 本人审批并执行 Squash and merge，不要求另一位同学批准。** Agent 只创建/更新 PR，不合并或开启 auto-merge。当前提交仍须通过 CI；不要直接向 `main` 提交或推送，不使用 force push 或绕过保护。
+每项任务使用独立的 `feat/`、`fix/`、`docs/` 或其他约定前缀分支，完成后开 PR 指向 `main`。**仅由仓库负责人 @JeffIeong 本人审批并执行 Squash and merge，不要求另一位同学批准。** Agent 只创建/更新 PR，不合并或开启 auto-merge。合并前无需等待 CI 通过或同步最新 `main`。不要直接向 `main` 提交或推送，不使用 force push 或绕过保护。
 
 - [AGENTS.md](AGENTS.md)：Agent 必须遵守的 Git、数据与修改边界。
 - [CONTRIBUTING.md](CONTRIBUTING.md)：环境安装、任务分工、提交、PR 与合并步骤。
